@@ -8,7 +8,7 @@
   <title>Edição de Natal | Bolhas & Latidos</title>
   <link rel="icon" href="./assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./agendamento.css?v=natal2026-1">
+  <link rel="stylesheet" href="./agendamento.css?v=natal2026-2">
   <link rel="stylesheet" href="./visual-v2.css?v=2">
   <link rel="stylesheet" href="./visual-v3.css?v=180">
   <link rel="stylesheet" href="./farol-v19.css?v=190">
@@ -25,11 +25,14 @@
   </header>
   <main class="public-main">
     <div class="public-intro natal-intro">
-      <div class="natal-pets" aria-hidden="true"><span>🐶</span><span>🎄</span><span>🐱</span><span>🎁</span></div>
+      <div class="natal-pets" role="group" aria-label="Brincadeiras de Natal"><button type="button" class="natal-pet" data-natal="dog" aria-label="Brincar com o cachorrinho"><span aria-hidden="true">🐶</span><small>Cafuné</small></button><button type="button" class="natal-pet" data-natal="tree" aria-label="Acender a árvore de Natal"><span aria-hidden="true">🎄</span><small>Luzes</small></button><button type="button" class="natal-pet" data-natal="cat" aria-label="Brincar com o gatinho"><span aria-hidden="true">🐱</span><small>Carinho</small></button><button type="button" class="natal-pet" data-natal="gift" aria-label="Abrir a surpresa de Natal"><span aria-hidden="true">🎁</span><small>Surpresa</small></button></div>
       <span class="natal-edition">Edição de Natal · 18 a 23/12</span>
       <span class="eyebrow">BOLHAS & LATIDOS</span>
       <h1>Seu pet pronto para o Natal!</h1>
       <p>Escolha o serviço e a data desejada. Nossa equipe analisará seu pedido antes de confirmar a programação.</p>
+      <p class="natal-play-hint" id="natalPlayMessage" role="status" aria-live="polite">Toque nos bichinhos e nos enfeites para descobrir uma surpresa de Natal!</p>
+      <a class="natal-cta" href="#requestCard">Agendar o banho do meu pet <span aria-hidden="true">🐾</span></a>
+      <div class="natal-sparkles" aria-hidden="true"></div>
     </div>
     <div id="publicError" class="public-alert" role="alert" hidden></div>
     <section class="panel public-card" id="requestCard">
@@ -97,6 +100,6 @@
     <footer class="public-footer"><span>Bolhas & Latidos · Banho & Tosa · Veterinário</span><div class="legal-footer public-legal-footer"><span class="version-label">Versão 2.7.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
   </main>
   <script src="./config.js?v=20261125-2"></script>
-  <script type="module" src="./agendamento.js?v=natal2026-1"></script>
+  <script type="module" src="./agendamento.js?v=natal2026-2"></script>
 </body>
 </html>
