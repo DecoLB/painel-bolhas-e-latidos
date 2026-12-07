@@ -160,13 +160,16 @@ Deno.serve(async (req:Request):Promise<Response>=>{
     !raca || (especie==="gato" && raca!=="Gato/Felino") ||
     typeof transporte_bolhas!=="boolean" ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(servico_id) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(data_desejada) || data_desejada<minimo || data_desejada>maximo ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(data_desejada) || data_desejada<minimo || data_desejada>maximo || data_desejada<"2026-12-18" || data_desejada>"2026-12-23" ||
     (transporte_bolhas===true && !endOk)){
-    return respond({erro:"Confira espécie, raça, transporte e data (entre amanhã e 30 dias). Para transporte do Bolhas, informe o endereço completo."},400);
+    return respond({erro:"Confira espécie, raça, transporte e data (de 18 a 23/12/2026, a partir de amanhã). Para transporte do Bolhas, informe o endereço completo."},400);
   }
 
-  if(isSunday(data_desejada)){
-    return respond({erro:"Não há agendamentos aos domingos. Selecione uma data de segunda a sábado, de D+1 até D+30."},400);
+  if(data_desejada==="2026-12-20" && transporte_bolhas!==false){
+    return respond({erro:"No domingo 20/12 não haverá transporte da loja. O tutor deverá levar o pet até a loja."},400);
+  }
+  if(isSunday(data_desejada)&&data_desejada!=="2026-12-20"){
+    return respond({erro:"Edição de Natal: o único domingo disponível é 20/12/2026."},400);
   }
 
   // Proteção contra envios repetidos por IP (sem armazenar o IP em texto puro).
