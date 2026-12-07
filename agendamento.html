@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FF8202">
   <meta name="description" content="Solicite um agendamento no Bolhas & Latidos. Sujeito à análise da equipe.">
-  <title>Solicitar agendamento | Bolhas & Latidos</title>
+  <title>Edição de Natal | Bolhas & Latidos</title>
   <link rel="icon" href="./assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./agendamento.css?v=240">
+  <link rel="stylesheet" href="./agendamento.css?v=natal2026-1">
   <link rel="stylesheet" href="./visual-v2.css?v=2">
   <link rel="stylesheet" href="./visual-v3.css?v=180">
   <link rel="stylesheet" href="./farol-v19.css?v=190">
@@ -24,9 +24,11 @@
     <span class="public-tag">Solicitação online</span>
   </header>
   <main class="public-main">
-    <div class="public-intro">
+    <div class="public-intro natal-intro">
+      <div class="natal-pets" aria-hidden="true"><span>🐶</span><span>🎄</span><span>🐱</span><span>🎁</span></div>
+      <span class="natal-edition">Edição de Natal · 18 a 23/12</span>
       <span class="eyebrow">BOLHAS & LATIDOS</span>
-      <h1>Solicite um agendamento</h1>
+      <h1>Seu pet pronto para o Natal!</h1>
       <p>Escolha o serviço e a data desejada. Nossa equipe analisará seu pedido antes de confirmar a programação.</p>
     </div>
     <div id="publicError" class="public-alert" role="alert" hidden></div>
@@ -38,7 +40,7 @@
           <div class="field"><label for="petNome">Nome do pet <b>*</b></label><input id="petNome" maxlength="120" minlength="2" placeholder="Nome do animal" required></div>
           <div class="field"><label for="especiePet">Espécie <b>*</b></label><select id="especiePet" required><option value="">Selecione</option><option value="cachorro">Cachorro</option><option value="gato">Gato</option></select></div>
           <div class="field"><label for="racaPet">Raça <b>*</b></label><select id="racaPet" required disabled><option value="">Selecione a espécie primeiro</option></select><small id="racaMessage" class="public-help">Para gatos, será registrado Gato/Felino.</small></div>
-          <div class="field"><label for="portePet">Porte <b>*</b></label><select id="portePet" required><option value="">Selecione o porte</option><option value="pequeno">P — Pequeno</option><option value="medio">M — Médio</option><option value="grande">G — Grande</option></select><small class="public-help">Para cães P, M e G, utilizamos a tabela por pelagem; raças especiais e felinos têm tabela própria. Os preços exibidos são estimativas.</small></div>
+          <div class="field"><label for="portePet">Porte <b>*</b></label><select id="portePet" required><option value="">Selecione o porte</option><option value="pequeno">Porte pequeno - 1 a 10 kg</option><option value="medio">Porte médio - 11 a 20 kg</option><option value="grande">Porte grande - 21 a 40 kg</option></select><small class="public-help">Para cães P, M e G, utilizamos a tabela por pelagem; raças especiais e felinos têm tabela própria. Os preços exibidos são estimativas.</small></div>
           <div class="field"><label for="pelagemPet">Tipo de pelagem <b>*</b></label><select id="pelagemPet" required><option value="">Selecione</option><option value="curto">Curto</option><option value="medio">Médio</option><option value="longo">Longo</option></select></div>
           <div class="field"><label for="servicoPet">Serviço a realizar <b>*</b></label><select id="servicoPet" required><option value="">Carregando serviços...</option></select></div>
         </div>
@@ -48,11 +50,12 @@
           <p>Corte de unha, limpeza de ouvido e acessórios (laços, gravatas e perfume) fazem parte do atendimento.</p>
         </section>
         <div class="public-section-title"><span>2</span><h2>Data desejada</h2></div>
-        <p class="public-help">Selecione uma data entre amanhã e os próximos 30 dias corridos (D+1 a D+30). Não há agendamentos no mesmo dia nem aos domingos.</p>
+        <p class="public-help">Agenda especial de Natal: de 18 a 23/12/2026, a partir de amanhã. No domingo 20/12, atendimento sem transporte da loja.</p>
         <div id="calendarRange" class="calendar-range" role="group" aria-label="Datas disponíveis para solicitação"></div>
         <input type="hidden" id="desiredDate" required>
         <p class="selected-day" id="selectedDay">Nenhuma data selecionada.</p>
         <div class="public-section-title"><span>3</span><h2>Transporte</h2></div>
+        <div id="natalTransportNotice" class="natal-transport-notice" role="status" hidden><strong>Atenção — domingo, 20/12:</strong> excepcionalmente, não haverá serviço de transporte. O tutor deverá levar o pet diretamente até a loja.</div>
         <div class="field">
           <label for="transporteBolhas">Precisa de transporte do Bolhas & Latidos? <b>*</b></label>
           <select id="transporteBolhas" required>
@@ -94,6 +97,6 @@
     <footer class="public-footer"><span>Bolhas & Latidos · Banho & Tosa · Veterinário</span><div class="legal-footer public-legal-footer"><span class="version-label">Versão 2.7.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
   </main>
   <script src="./config.js?v=20261125-2"></script>
-  <script type="module" src="./agendamento.js?v=240"></script>
+  <script type="module" src="./agendamento.js?v=natal2026-1"></script>
 </body>
 </html>
