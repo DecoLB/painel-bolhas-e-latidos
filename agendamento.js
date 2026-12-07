@@ -260,3 +260,27 @@ updateTransport();
 updateSpecies();
 loadServices();
 scheduleEstimate();
+
+// Interações decorativas: não alteram os dados ou as regras do agendamento.
+const natalMensagens={
+ dog:["Au au! Um cafuné especial para o seu melhor amigo!","Rabinho abanando! Que venha um Natal cheio de carinho!"],
+ cat:["Miau! Seu gatinho merece um Natal cheio de ronronados!","Um carinho recebido e muitas patinhas felizes!"],
+ tree:["As luzes de Natal estão acesas para receber seu pet!","Que o Natal brilhe com muitas patinhas felizes!"],
+ gift:["Surpresa: um Feliz Natal cheio de amor, saúde e patinhas!","O melhor presente é o carinho que damos aos nossos pets!"]
+};
+const natalClicks={};
+for(const pet of document.querySelectorAll(".natal-pet")){
+ pet.addEventListener("click",()=>{
+  const key=pet.dataset.natal, messages=natalMensagens[key];
+  if(!messages)return;
+  const n=natalClicks[key]||0;natalClicks[key]=n+1;
+  byId("natalPlayMessage").textContent=messages[n%messages.length];
+  pet.classList.remove("natal-active");void pet.offsetWidth;pet.classList.add("natal-active");
+  const layer=document.querySelector(".natal-sparkles");
+  if(layer&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+   layer.replaceChildren();
+   for(let i=0;i<12;i++){const star=document.createElement("i");star.textContent=["✨","⭐","🐾","❄️"][i%4];star.style.setProperty("--x",(8+(i*23)%84)+"%");star.style.setProperty("--y",(20+(i*17)%65)+"%");layer.append(star);}
+  }
+ });
+ pet.addEventListener("animationend",e=>{if(e.animationName==="natal-celebrate")pet.classList.remove("natal-active");});
+}
