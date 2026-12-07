@@ -8,6 +8,8 @@ const pretty=iso=>new Intl.DateTimeFormat("pt-BR",{timeZone:"UTC",day:"2-digit",
 const weekday=iso=>new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:"UTC"}).format(new Date(iso+"T12:00:00Z")).replace(".","");
 const dateLabel=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
 const isSunday=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(iso+"T12:00:00Z").getUTCDay()===0;
+const NATAL_INICIO="2026-12-18", NATAL_FIM="2026-12-23", DOMINGO_NATAL="2026-12-20";
+const dataPermitida=(iso,hoje=dateIso())=>/^\d{4}-\d{2}-\d{2}$/.test(iso)&&iso>=NATAL_INICIO&&iso<=NATAL_FIM&&iso>=addDays(hoje,1)&&iso<=addDays(hoje,30)&&(!isSunday(iso)||iso===DOMINGO_NATAL);
 let racas=[],adicionais=[],tabelasRacas=[],nomesTabelas=[];
 let estimateToken=0,estimateTimer=null;
 const checkExtras=()=>[...document.querySelectorAll('#bookingAdditionalList input[type="checkbox"]:checked')].map(x=>x.value);
@@ -101,10 +103,16 @@ function updateSpecies(){
   syncExtraVisibility();
 }
 function updateTransport(){
-  const mode=byId("transporteBolhas").value;
+  const transportSelect=byId("transporteBolhas");
+  const especial=byId("desiredDate").value===DOMINGO_NATAL;
+  if(especial)transportSelect.value="nao";
+  transportSelect.disabled=especial;
+  const aviso=byId("natalTransportNotice");
+  if(aviso)aviso.hidden=!especial;
+  const mode=transportSelect.value;
   const show=mode==="sim";
   byId("transportAddressSection").hidden=!show;
-  byId("transportMessage").textContent=show?
+  byId("transportMessage").textContent=especial?"No domingo, 20/12, o tutor deverá levar o pet diretamente à loja.":show?
     "Informe o endereço de coleta do pet para o transporte do Bolhas & Latidos.":
     mode==="nao"?"Sem transporte do Bolhas & Latidos: o transporte é por conta do tutor.":
     "Selecione uma opção para informar como o pet chegará ao atendimento.";
@@ -125,24 +133,27 @@ function renderCalendar(){
   byId("calendarRange").innerHTML="";
   for(let n=1;n<=30;n++){
     const iso=addDays(today,n);
-    if(isSunday(iso))continue; // D+1 a D+30 permanece fixo; domingos não entram no calendário.
+    if(!dataPermitida(iso,today))continue;
     const b=document.createElement("button");b.type="button";b.className="calendar-day";
     b.setAttribute("aria-pressed",String(iso===previous));
     b.setAttribute("aria-label",pretty(iso));
     const d=document.createElement("strong");d.textContent=dateLabel(iso);
     const w=document.createElement("small");w.textContent=weekday(iso);
     b.append(d,w);
+    if(iso===DOMINGO_NATAL){b.classList.add("natal-special-day");const note=document.createElement("small");note.textContent="Sem transporte";b.append(note);}
     b.addEventListener("click",()=>{
       byId("desiredDate").value=iso;
       for(const c of byId("calendarRange").querySelectorAll("button"))c.setAttribute("aria-pressed",String(c===b));
       byId("selectedDay").textContent="Data desejada: "+pretty(iso);
+      updateTransport();scheduleEstimate();
     });
     byId("calendarRange").append(b);
   }
-  if(previous<min || previous>max || isSunday(previous)){
+  if(!dataPermitida(previous,today)){
     byId("desiredDate").value="";
     byId("selectedDay").textContent="Nenhuma data selecionada.";
   }
+  if(!byId("calendarRange").children.length)byId("selectedDay").textContent="Não há mais datas disponíveis na edição de Natal.";
 }
 async function loadServices(){
   const select=byId("servicoPet");
@@ -193,7 +204,7 @@ async function lookupCep(){
   }catch(e){if(current!==cepLoad)return;msg.textContent=e.message+" Você pode preencher manualmente."; }
 }
 function values(){
-  const transport=byId("transporteBolhas").value==="sim";
+  const transport=byId("desiredDate").value!==DOMINGO_NATAL&&byId("transporteBolhas").value==="sim";
   return {tutor_nome:byId("tutorNome").value.trim(),pet_nome:byId("petNome").value.trim(),
     especie:byId("especiePet").value,
     raca:byId("especiePet").value==="gato"?"Gato/Felino":byId("racaPet").value,
@@ -215,9 +226,10 @@ byId("cep").addEventListener("input",()=>{
 byId("bookingForm").addEventListener("submit",async event=>{
   event.preventDefault();clearError();
   const iso=byId("desiredDate").value,hoje=dateIso();
-  if(!iso || iso<addDays(hoje,1) || iso>addDays(hoje,30) || isSunday(iso)){
-    error("Selecione uma data de segunda a sábado, entre amanhã e os próximos 30 dias. Não há atendimento aos domingos.");return;
+  if(!dataPermitida(iso,hoje)){
+    error("Selecione uma data disponível de 18 a 23/12/2026, a partir de amanhã.");renderCalendar();updateTransport();scheduleEstimate();return;
   }
+  if(iso===DOMINGO_NATAL)updateTransport();
   if(!byId("bookingForm").reportValidity())return;
   if(!byId('pelagemPet').value){error('Selecione o tipo de pelagem.');return;}
   if(!byId("especiePet").value || (byId("especiePet").value==="cachorro"&&!byId("racaPet").value)){
