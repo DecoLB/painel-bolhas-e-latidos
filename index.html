@@ -348,7 +348,7 @@
         <div id="admin-agendamentos" class="admin-panel" hidden>
           <section class="panel">
             <div class="panel-heading appointment-heading">
-              <div><h2>Calendário de agendamentos</h2><p>Agendamentos de D+1 a D+30, sem domingos. Pedidos pendentes aguardam aprovação.</p></div>
+              <div><h2>Calendário de agendamentos</h2><p>Agendamentos de D+1 a D+30, sem domingos, exceto 20/12/2026. Pedidos pendentes aguardam aprovação.</p></div>
               <div class="appointment-links">
                 <a class="btn btn-outline" target="_blank" rel="noopener" href="./agendamento.html">Abrir formulário público</a>
                 <button type="button" class="btn btn-primary" id="copyBookingLink">Copiar link para o tutor</button>
@@ -360,7 +360,7 @@
               <button type="button" class="btn btn-primary" id="printBookingSchedule">Imprimir programação do dia</button>
             </div>
             <div class="booking-legend"><span><i class="legend-dot pending"></i> Pendente de análise</span><span><i class="legend-dot approved"></i> Aprovado e programado</span><span><i class="legend-dot rejected"></i> Recusado na entrada</span></div>
-            <div class="appointment-calendar" id="bookingCalendar" aria-label="Calendário de solicitações de amanhã até 30 dias corridos, excluindo domingos"></div>
+            <div class="appointment-calendar" id="bookingCalendar" aria-label="Calendário de solicitações de amanhã até 30 dias corridos, excluindo domingos, exceto 20/12/2026"></div>
             <div id="bookingSundayExceptions" class="booking-sunday-exceptions" role="status" aria-live="polite" hidden></div>
           </section>
           <div class="split appointment-lists">
@@ -450,7 +450,7 @@
   <script type="module" src="./producao-admin.js?v=270"></script>
   <script type="module" src="./comercial-admin.js?v=270"></script>
   <script type="module" src="./tabelas-v24.js?v=270"></script>
-  <script type="module" src="./agendamento-admin.js?v=270"></script>
+  <script type="module" src="./agendamento-admin.js?v=270-natal-admin1"></script>
   <script type="module" src="./programacao-entrada.js?v=270"></script>
   <script type="module" src="./impressao-v25.js?v=270"></script>
   <script type="module" src="./financeiro-v27.js?v=270"></script>
