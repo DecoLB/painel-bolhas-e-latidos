@@ -7,6 +7,8 @@ const pretty=iso=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',y
 const longDate=iso=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 const weekday=iso=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z')).replace('.','');
 const isSunday=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(iso+'T12:00:00Z').getUTCDay()===0;
+const DOMINGO_NATAL='2026-12-20';
+const isBlockedSunday=iso=>isSunday(iso)&&iso!==DOMINGO_NATAL;
 const serviceName=id=>state.services.find(s=>s.id===id)?.nome||'Serviço cadastrado';
 const extrasNames=ids=>(ids||[]).map(id=>state.additionalCatalog.find(x=>x.id===id)?.nome||'Adicional indisponível').join(', ')||'Nenhum';
 const allowed=()=>state.role==='admin';
@@ -49,7 +51,7 @@ async function loadBookings(){
     if(schedule.error)throw schedule.error;
     solicitacoes=reqs.data||[];
     programados=new Map((schedule.data||[]).map(r=>[r.solicitacao_id,r]));
-    if(selectedDate && (selectedDate<start||selectedDate>end||isSunday(selectedDate)))selectedDate=null;
+    if(selectedDate && (selectedDate<start||selectedDate>end||isBlockedSunday(selectedDate)))selectedDate=null;
     render();
   }catch(e){notify('Erro ao consultar agendamentos: '+e.message,'error');}
   finally{loading=false;}
@@ -66,7 +68,7 @@ function render(){
   let grid='';
   for(let i=0;i<30;i++){
     const iso=plusDays(start,i);
-    if(isSunday(iso))continue; // Mantém exatamente os 30 dias corridos, sem preencher com datas posteriores.
+    if(isBlockedSunday(iso))continue; // Mantém exatamente os 30 dias corridos, sem preencher com datas posteriores.
     const dayP=pending.filter(r=>r.data_desejada===iso).length;
     const dayA=approved.filter(r=>r.data_desejada===iso).length;
     const counts=(dayP?'<small aria-label="'+dayP+' aguardando aprovação">⏳ '+dayP+'</small>':'')
@@ -78,17 +80,17 @@ function render(){
       +'<div class="day-counts">'+counts+'</div></button>';
   }
   byId('bookingCalendar').innerHTML=grid;
-  const legacySundays=solicitacoes.filter(r=>isSunday(r.data_desejada));
+  const legacySundays=solicitacoes.filter(r=>isBlockedSunday(r.data_desejada));
   const exceptions=byId('bookingSundayExceptions');
   exceptions.hidden=legacySundays.length===0;
   exceptions.textContent=legacySundays.length
     ? 'Atenção: '+legacySundays.length+' agendamento(s) preexistente(s) em domingo ('+
       [...new Set(legacySundays.map(r=>pretty(r.data_desejada)))].join(', ')+
-      '). Não serão cancelados automaticamente. A equipe deve avaliar o reagendamento. Novos domingos estão bloqueados.'
+      '). Não serão cancelados automaticamente. A equipe deve avaliar o reagendamento. Demais domingos estão bloqueados.'
     : '';
   byId('bookingSelectedFilter').textContent=selectedDate
     ? 'Filtrado por '+pretty(selectedDate)+' · Clique novamente no dia para ver todos'
-    : 'Pedidos de D+1 a D+30 (sem domingos) · Clique numa data para filtrar';
+    : 'Pedidos de D+1 a D+30 (domingo 20/12/2026 excepcionalmente liberado) · Clique numa data para filtrar';
   const scopedPending=selectedDate?pending.filter(r=>r.data_desejada===selectedDate):pending;
   const scopedApproved=selectedDate?approved.filter(r=>r.data_desejada===selectedDate):approved;
   byId('bookingPendingList').innerHTML=scopedPending.length
@@ -114,7 +116,7 @@ function card(r,pending){
     +'<div class="booking-card-head"><strong>'+esc(r.pet_nome)+'</strong>'+badge(stateLabel)+'</div>'
     +'<div class="booking-card-meta"><b>Tutor:</b> '+esc(r.tutor_nome)+'</div>'
     +'<div class="booking-card-meta"><b>Data:</b> '+esc(pretty(r.data_desejada))+' · <b>Porte:</b> '+esc(sizeLabels[r.porte]||r.porte)+'</div>'
-    +(isSunday(r.data_desejada)?'<div class="booking-sunday-inline"><strong>Exceção:</strong> domingo não operacional. Revisar agendamento preexistente.</div>':'')
+    +(isBlockedSunday(r.data_desejada)?'<div class="booking-sunday-inline"><strong>Exceção:</strong> domingo não operacional. Revisar agendamento preexistente.</div>':'')
     +'<div class="booking-card-meta"><b>Espécie:</b> '+esc(speciesLabel(r))+' · <b>Raça:</b> '+esc(breedLabel(r))+'</div>'
     +'<div class="booking-card-meta"><b>Transporte:</b> '+esc(transportLabel(r))+'</div>'
     +'<div class="booking-card-meta"><b>Serviço:</b> '+esc(serviceName(r.servico_id))+' · <b>Pelagem:</b> '+esc(r.pelagem||'Não informada')+'</div>'
