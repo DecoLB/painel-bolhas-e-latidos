@@ -11,6 +11,8 @@ const DOMINGO_NATAL='2026-12-20';
 const isBlockedSunday=iso=>isSunday(iso)&&iso!==DOMINGO_NATAL;
 const serviceName=id=>state.services.find(s=>s.id===id)?.nome||'Serviço cadastrado';
 const extrasNames=ids=>(ids||[]).map(id=>state.additionalCatalog.find(x=>x.id===id)?.nome||'Adicional indisponível').join(', ')||'Nenhum';
+const tutorCollator=new Intl.Collator("pt-BR",{sensitivity:"base"});
+const porTutor=(a,b)=>tutorCollator.compare((a.tutor_nome||"").trim(),(b.tutor_nome||"").trim())||String(a.data_desejada||"").localeCompare(String(b.data_desejada||""))||tutorCollator.compare(a.pet_nome||"",b.pet_nome||"")||String(a.id||"").localeCompare(String(b.id||""));
 const allowed=()=>state.role==='admin';
 const ranges=()=>({start:plusDays(today(),1),end:plusDays(today(),30),current:today()});
 const isVisible=()=>!byId('admin-agendamentos').hidden && !byId('page-admin').hidden;
@@ -59,8 +61,8 @@ async function loadBookings(){
 function render(){
   if(!allowed())return;
   const {start}=ranges();
-  const pending=solicitacoes.filter(r=>r.status==='pendente');
-  const approved=solicitacoes.filter(r=>r.status==='aprovado' && programados.has(r.id));
+  const pending=solicitacoes.filter(r=>r.status==='pendente').sort(porTutor);
+  const approved=solicitacoes.filter(r=>r.status==='aprovado' && programados.has(r.id)).sort(porTutor);
   byId('bookingPendingCount').textContent=pending.length;
   byId('bookingApprovedCount').textContent=approved.length;
   const tab=byId('bookingTabCount');tab.hidden=pending.length===0;tab.textContent=pending.length;
@@ -100,6 +102,14 @@ function render(){
     ? scopedApproved.map(r=>card(r,false)).join('')
     : '<div class="booking-empty">Nenhum atendimento aprovado neste período.</div>';
 }
+function contactHtml(r){
+  const tel=String(r.telefone_tutor||"");
+  if(!/^[1-9][0-9]{9,10}$/.test(tel))return '<div class="booking-card-meta"><b>Telefone:</b> Não informado (solicitação anterior)</div>';
+  const label='('+tel.slice(0,2)+') '+tel.slice(2,-4)+'-'+tel.slice(-4);
+  const wa=r.whatsapp_autorizado===true;
+  return '<div class="booking-card-meta"><b>Telefone:</b> '+esc(label)+' · <b>WhatsApp:</b> '+(wa?'Autorizado':r.whatsapp_autorizado===false?'Não autorizado':'Não informado')+'</div>'
+    +(wa?'<div class="booking-card-meta"><a href="https://wa.me/55'+tel+'" target="_blank" rel="noopener noreferrer">Abrir conversa no WhatsApp</a></div>':'');
+}
 function card(r,pending){
   const prog=programados.get(r.id);
   const status=prog?.status||'programado';
@@ -114,7 +124,7 @@ function card(r,pending){
         (prog.justificativa_outro?' · '+esc(prog.justificativa_outro):'')+'</small>':'')+'</div>';
   return '<article class="booking-card farol-card farol-'+badgeColor+'">'
     +'<div class="booking-card-head"><strong>'+esc(r.pet_nome)+'</strong>'+badge(stateLabel)+'</div>'
-    +'<div class="booking-card-meta"><b>Tutor:</b> '+esc(r.tutor_nome)+'</div>'
+    +'<div class="booking-card-meta"><b>Tutor:</b> '+esc(r.tutor_nome)+'</div>'+contactHtml(r)
     +'<div class="booking-card-meta"><b>Data:</b> '+esc(pretty(r.data_desejada))+' · <b>Porte:</b> '+esc(sizeLabels[r.porte]||r.porte)+'</div>'
     +(isBlockedSunday(r.data_desejada)?'<div class="booking-sunday-inline"><strong>Exceção:</strong> domingo não operacional. Revisar agendamento preexistente.</div>':'')
     +'<div class="booking-card-meta"><b>Espécie:</b> '+esc(speciesLabel(r))+' · <b>Raça:</b> '+esc(breedLabel(r))+'</div>'
