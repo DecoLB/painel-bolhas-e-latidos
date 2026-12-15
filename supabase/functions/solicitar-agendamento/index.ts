@@ -140,6 +140,11 @@ Deno.serve(async (req:Request):Promise<Response>=>{
   if(input.website) return respond({ok:true,mensagem:"Solicitação recebida para análise."},202);
 
   const tutor_nome=text(input.tutor_nome,120), pet_nome=text(input.pet_nome,120);
+  const telefone_tutor=text(input.telefone_tutor,11);
+  const whatsapp_autorizado=input.whatsapp_autorizado;
+  if(!/^[1-9][0-9]{9,10}$/.test(telefone_tutor)||typeof whatsapp_autorizado!=="boolean"){
+    return respond({erro:"Informe um telefone válido com DDD (10 ou 11 dígitos) e a preferência de contato por WhatsApp."},400);
+  }
   const porte=text(input.porte,7), servico_id=text(input.servico_id,36);
   const especie=text(input.especie,10),raca=text(input.raca,100);
   // Obrigatório no formulário novo. Somente 'true' requer endereço.
@@ -202,7 +207,7 @@ Deno.serve(async (req:Request):Promise<Response>=>{
   }
 
   const {error}=await db.from("solicitacoes_agendamento").insert({
-    tutor_nome,pet_nome,porte,especie,raca,transporte_bolhas,servico_id,data_desejada,
+    tutor_nome,pet_nome,telefone_tutor,whatsapp_autorizado,porte,especie,raca,transporte_bolhas,servico_id,data_desejada,
     pelagem:coat,adicionais:selected,
     cep:transporte_bolhas?cep:null,rua:transporte_bolhas?rua:null,
     numero:transporte_bolhas?numero:null,
