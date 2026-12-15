@@ -203,9 +203,17 @@ async function lookupCep(){
     byId(result.logradouro?"numero":"rua").focus();
   }catch(e){if(current!==cepLoad)return;msg.textContent=e.message+" Você pode preencher manualmente."; }
 }
+const telefoneDigitos=()=>byId("tutorTelefone").value.replace(/\D/g,"");
+function validarTelefone(){
+  const input=byId("tutorTelefone"), raw=input.value.trim(), digits=telefoneDigitos();
+  const valid=/^[0-9() .-]+$/.test(raw)&&/^[1-9][0-9]{9,10}$/.test(digits);
+  input.setCustomValidity(valid||!raw?"":"Informe um telefone com DDD de 10 ou 11 dígitos.");
+  return valid;
+}
+byId("tutorTelefone").addEventListener("input",validarTelefone);
 function values(){
   const transport=byId("desiredDate").value!==DOMINGO_NATAL&&byId("transporteBolhas").value==="sim";
-  return {tutor_nome:byId("tutorNome").value.trim(),pet_nome:byId("petNome").value.trim(),
+  return {tutor_nome:byId("tutorNome").value.trim(),pet_nome:byId("petNome").value.trim(),telefone_tutor:telefoneDigitos(),whatsapp_autorizado:byId("tutorWhatsapp").checked,
     especie:byId("especiePet").value,
     raca:byId("especiePet").value==="gato"?"Gato/Felino":byId("racaPet").value,
     porte:byId("portePet").value,pelagem:byId("pelagemPet").value,
@@ -230,6 +238,7 @@ byId("bookingForm").addEventListener("submit",async event=>{
     error("Selecione uma data disponível de 18 a 23/12/2026, a partir de amanhã.");renderCalendar();updateTransport();scheduleEstimate();return;
   }
   if(iso===DOMINGO_NATAL)updateTransport();
+  if(!validarTelefone()){byId("tutorTelefone").reportValidity();error("Informe um telefone válido com DDD.");return;}
   if(!byId("bookingForm").reportValidity())return;
   if(!byId('pelagemPet').value){error('Selecione o tipo de pelagem.');return;}
   if(!byId("especiePet").value || (byId("especiePet").value==="cachorro"&&!byId("racaPet").value)){
@@ -248,7 +257,7 @@ byId("bookingForm").addEventListener("submit",async event=>{
   finally{button.disabled=false;button.textContent="Enviar solicitação de agendamento";}
 });
 byId("newBooking").addEventListener("click",()=>{
-  byId("bookingForm").reset();byId("desiredDate").value="";renderCalendar();updateSpecies();updateTransport();updateIncluded();scheduleEstimate();
+  byId("bookingForm").reset();byId("tutorTelefone").setCustomValidity("");byId("desiredDate").value="";renderCalendar();updateSpecies();updateTransport();updateIncluded();scheduleEstimate();
   byId("bookingSuccess").hidden=true;byId("requestCard").hidden=false;clearError();
   byId("requestCard").scrollIntoView({behavior:"smooth",block:"start"});
 });
