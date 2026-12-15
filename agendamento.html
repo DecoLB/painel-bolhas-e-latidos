@@ -40,6 +40,7 @@
         <div class="public-section-title"><span>1</span><h2>Dados do tutor e do pet</h2></div>
         <div class="two-col">
           <div class="field"><label for="tutorNome">Nome do tutor <b>*</b></label><input id="tutorNome" maxlength="120" minlength="2" autocomplete="name" placeholder="Nome completo" required></div>
+          <div class="field"><label for="tutorTelefone">Telefone com DDD <b>*</b></label><input id="tutorTelefone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(11) 99999-9999" required><small class="public-help">Informe 10 ou 11 dígitos, incluindo o DDD.</small><label for="tutorWhatsapp" style="display:flex;align-items:flex-start;gap:8px;margin-top:8px;font-weight:normal"><input id="tutorWhatsapp" type="checkbox" style="width:auto;min-width:18px;height:18px;margin:0;flex:none"> <span>Este número é WhatsApp e autorizo o contato do Bolhas &amp; Latidos por lá sobre este agendamento.</span></label></div>
           <div class="field"><label for="petNome">Nome do pet <b>*</b></label><input id="petNome" maxlength="120" minlength="2" placeholder="Nome do animal" required></div>
           <div class="field"><label for="especiePet">Espécie <b>*</b></label><select id="especiePet" required><option value="">Selecione</option><option value="cachorro">Cachorro</option><option value="gato">Gato</option></select></div>
           <div class="field"><label for="racaPet">Raça <b>*</b></label><select id="racaPet" required disabled><option value="">Selecione a espécie primeiro</option></select><small id="racaMessage" class="public-help">Para gatos, será registrado Gato/Felino.</small></div>
@@ -100,6 +101,6 @@
     <footer class="public-footer"><span>Bolhas & Latidos · Banho & Tosa · Veterinário</span><div class="legal-footer public-legal-footer"><span class="version-label">Versão 2.7.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
   </main>
   <script src="./config.js?v=20261125-2"></script>
-  <script type="module" src="./agendamento.js?v=natal2026-2"></script>
+  <script type="module" src="./agendamento.js?v=natal2026-contato1"></script>
 </body>
 </html>
