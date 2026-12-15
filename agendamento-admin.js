@@ -12,7 +12,9 @@ const isBlockedSunday=iso=>isSunday(iso)&&iso!==DOMINGO_NATAL;
 const serviceName=id=>state.services.find(s=>s.id===id)?.nome||'Serviço cadastrado';
 const extrasNames=ids=>(ids||[]).map(id=>state.additionalCatalog.find(x=>x.id===id)?.nome||'Adicional indisponível').join(', ')||'Nenhum';
 const tutorCollator=new Intl.Collator("pt-BR",{sensitivity:"base"});
-const porTutor=(a,b)=>tutorCollator.compare((a.tutor_nome||"").trim(),(b.tutor_nome||"").trim())||String(a.data_desejada||"").localeCompare(String(b.data_desejada||""))||tutorCollator.compare(a.pet_nome||"",b.pet_nome||"")||String(a.id||"").localeCompare(String(b.id||""));
+const porDataETutor=(a,b)=>String(a.data_desejada||"").localeCompare(String(b.data_desejada||""))||tutorCollator.compare((a.tutor_nome||"").trim(),(b.tutor_nome||"").trim())||tutorCollator.compare(a.pet_nome||"",b.pet_nome||"")||String(a.id||"").localeCompare(String(b.id||""));
+const formatadorSolicitacao=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const dataSolicitacao=iso=>{if(!iso)return 'Não informada';const d=new Date(iso);return Number.isNaN(d.getTime())?'Não informada':formatadorSolicitacao.format(d).replace(', ',' às ');};
 const allowed=()=>state.role==='admin';
 const ranges=()=>({start:plusDays(today(),1),end:plusDays(today(),30),current:today()});
 const isVisible=()=>!byId('admin-agendamentos').hidden && !byId('page-admin').hidden;
@@ -45,7 +47,7 @@ async function loadBookings(){
     const [reqs,schedule]=await Promise.all([
       supabase.from('solicitacoes_agendamento').select('*')
         .gte('data_desejada',current).lte('data_desejada',end)
-        .order('data_desejada',{ascending:true}).limit(1000),
+        .order('data_desejada',{ascending:true}).order('tutor_nome',{ascending:true}).limit(1000),
       supabase.from('programacao').select('*')
         .gte('data_programada',current).lte('data_programada',end).limit(1000)
     ]);
@@ -61,8 +63,8 @@ async function loadBookings(){
 function render(){
   if(!allowed())return;
   const {start}=ranges();
-  const pending=solicitacoes.filter(r=>r.status==='pendente').sort(porTutor);
-  const approved=solicitacoes.filter(r=>r.status==='aprovado' && programados.has(r.id)).sort(porTutor);
+  const pending=solicitacoes.filter(r=>r.status==='pendente').sort(porDataETutor);
+  const approved=solicitacoes.filter(r=>r.status==='aprovado' && programados.has(r.id)).sort(porDataETutor);
   byId('bookingPendingCount').textContent=pending.length;
   byId('bookingApprovedCount').textContent=approved.length;
   const tab=byId('bookingTabCount');tab.hidden=pending.length===0;tab.textContent=pending.length;
@@ -91,8 +93,8 @@ function render(){
       '). Não serão cancelados automaticamente. A equipe deve avaliar o reagendamento. Demais domingos estão bloqueados.'
     : '';
   byId('bookingSelectedFilter').textContent=selectedDate
-    ? 'Filtrado por '+pretty(selectedDate)+' · Clique novamente no dia para ver todos'
-    : 'Pedidos de D+1 a D+30 (domingo 20/12/2026 excepcionalmente liberado) · Clique numa data para filtrar';
+    ? 'Filtrado por '+pretty(selectedDate)+' · Tutores em ordem alfabética · Clique novamente no dia para ver todos'
+    : 'Ordenação: data de agendamento crescente, depois tutor A–Z · Clique numa data para filtrar';
   const scopedPending=selectedDate?pending.filter(r=>r.data_desejada===selectedDate):pending;
   const scopedApproved=selectedDate?approved.filter(r=>r.data_desejada===selectedDate):approved;
   byId('bookingPendingList').innerHTML=scopedPending.length
@@ -104,11 +106,12 @@ function render(){
 }
 function contactHtml(r){
   const tel=String(r.telefone_tutor||"");
-  if(!/^[1-9][0-9]{9,10}$/.test(tel))return '<div class="booking-card-meta"><b>Telefone:</b> Não informado (solicitação anterior)</div>';
+  if(!/^[1-9][0-9]{9,10}$/.test(tel))return '<div class="booking-card-meta"><b>Contato do tutor:</b> Não informado (solicitação anterior)</div>';
   const label='('+tel.slice(0,2)+') '+tel.slice(2,-4)+'-'+tel.slice(-4);
   const wa=r.whatsapp_autorizado===true;
-  return '<div class="booking-card-meta"><b>Telefone:</b> '+esc(label)+' · <b>WhatsApp:</b> '+(wa?'Autorizado':r.whatsapp_autorizado===false?'Não autorizado':'Não informado')+'</div>'
-    +(wa?'<div class="booking-card-meta"><a href="https://wa.me/55'+tel+'" target="_blank" rel="noopener noreferrer">Abrir conversa no WhatsApp</a></div>':'');
+  return '<div class="booking-card-meta"><b>Contato do tutor:</b> <a href="tel:+55'+tel+'">'+esc(label)+'</a></div>'
+    +'<div class="booking-card-meta"><b>WhatsApp:</b> '+(wa?'Autorizado':r.whatsapp_autorizado===false?'Não autorizado':'Não informado')
+    +(wa?' · <a href="https://wa.me/55'+tel+'" target="_blank" rel="noopener noreferrer">Abrir conversa</a>':'')+'</div>';
 }
 function card(r,pending){
   const prog=programados.get(r.id);
@@ -125,7 +128,9 @@ function card(r,pending){
   return '<article class="booking-card farol-card farol-'+badgeColor+'">'
     +'<div class="booking-card-head"><strong>'+esc(r.pet_nome)+'</strong>'+badge(stateLabel)+'</div>'
     +'<div class="booking-card-meta"><b>Tutor:</b> '+esc(r.tutor_nome)+'</div>'+contactHtml(r)
-    +'<div class="booking-card-meta"><b>Data:</b> '+esc(pretty(r.data_desejada))+' · <b>Porte:</b> '+esc(sizeLabels[r.porte]||r.porte)+'</div>'
+    +'<div class="booking-card-meta"><b>Data do agendamento:</b> '+esc(pretty(r.data_desejada))+'</div>'
+    +'<div class="booking-card-meta"><b>Solicitado em:</b> '+esc(dataSolicitacao(r.criado_em))+' <small>(horário de Brasília)</small></div>'
+    +'<div class="booking-card-meta"><b>Porte:</b> '+esc(sizeLabels[r.porte]||r.porte)+'</div>'
     +(isBlockedSunday(r.data_desejada)?'<div class="booking-sunday-inline"><strong>Exceção:</strong> domingo não operacional. Revisar agendamento preexistente.</div>':'')
     +'<div class="booking-card-meta"><b>Espécie:</b> '+esc(speciesLabel(r))+' · <b>Raça:</b> '+esc(breedLabel(r))+'</div>'
     +'<div class="booking-card-meta"><b>Transporte:</b> '+esc(transportLabel(r))+'</div>'
