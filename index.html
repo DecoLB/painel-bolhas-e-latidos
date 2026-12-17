@@ -8,7 +8,7 @@
   <title>Bolhas & Latidos | Painel Operacional</title>
   <link rel="icon" href="./assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./agendamento-admin.css?v=231">
+  <link rel="stylesheet" href="./agendamento-admin.css?v=232">
   <link rel="stylesheet" href="./programacao-entrada.css">
   <link rel="stylesheet" href="./visual-v2.css?v=2">
   <link rel="stylesheet" href="./visual-v3.css?v=180">
@@ -348,7 +348,7 @@
         <div id="admin-agendamentos" class="admin-panel" hidden>
           <section class="panel">
             <div class="panel-heading appointment-heading">
-              <div><h2>Calendário de agendamentos</h2><p>Agendamentos de D+1 a D+30, sem domingos, exceto 20/12/2026. Pedidos pendentes aguardam aprovação.</p></div>
+              <div><h2>Calendário de agendamentos</h2><p>Agendamentos de D+1 a D+30, sem domingos, exceto 20/12/2026. Em 24/12, atendimento até 11h e limite de 20 vagas, inclusive no próprio dia. Pedidos pendentes aguardam aprovação.</p></div>
               <div class="appointment-links">
                 <a class="btn btn-outline" target="_blank" rel="noopener" href="./agendamento.html">Abrir formulário público</a>
                 <button type="button" class="btn btn-primary" id="copyBookingLink">Copiar link para o tutor</button>
@@ -359,6 +359,18 @@
               <input type="date" id="printBookingDate" aria-label="Data da programação para impressão">
               <button type="button" class="btn btn-primary" id="printBookingSchedule">Imprimir programação do dia</button>
             </div>
+            <section class="booking-export-panel" aria-labelledby="exportBookingTitle">
+              <div class="booking-export-heading"><div><h3 id="exportBookingTitle">Exportar agenda e logística de transporte</h3><p>Selecione o período e os filtros para baixar a relação de agendamentos.</p></div><button class="btn btn-outline" type="button" id="resetBookingExport">Limpar filtros</button></div>
+              <div class="booking-export-filters">
+                <div class="field"><label for="exportBookingFrom">De</label><input type="date" id="exportBookingFrom"></div>
+                <div class="field"><label for="exportBookingTo">Até</label><input type="date" id="exportBookingTo"></div>
+                <div class="field"><label for="exportBookingStatus">Situação</label><select id="exportBookingStatus"><option value="todos">Todas as situações</option><option value="pendente">Pendentes</option><option value="aprovados">Todos os aprovados</option><option value="programado">Aprovados aguardando entrada</option><option value="entrada_realizada">Entrada realizada</option><option value="recusado">Recusados na entrada</option></select></div>
+                <div class="field"><label for="exportBookingTransport">Transporte</label><select id="exportBookingTransport"><option value="todos">Todos os transportes</option><option value="sim">Somente transporte Bolhas</option><option value="nao">Por conta do tutor</option><option value="indefinido">Não informado</option></select></div>
+                <div class="field"><label for="exportBookingSearch">Buscar tutor, pet ou endereço</label><input type="search" id="exportBookingSearch" maxlength="120" placeholder="Nome, telefone, bairro, cidade..."></div>
+                <div class="field"><label for="exportBookingSort">Ordenar por</label><select id="exportBookingSort"><option value="data">Data / tutor A–Z</option><option value="rota">Data / cidade / bairro / rua</option></select></div>
+              </div>
+              <div class="booking-export-actions"><span id="exportBookingSummary" role="status" aria-live="polite">Carregando agendamentos…</span><button class="btn btn-primary" id="exportBookingExcel" type="button" disabled>Baixar Excel (.xlsx)</button><button class="btn btn-outline" id="exportBookingPdf" type="button" disabled>Baixar PDF (.pdf)</button></div>
+            </section>
             <div class="booking-legend"><span><i class="legend-dot pending"></i> Pendente de análise</span><span><i class="legend-dot approved"></i> Aprovado e programado</span><span><i class="legend-dot rejected"></i> Recusado na entrada</span></div>
             <div class="appointment-calendar" id="bookingCalendar" aria-label="Calendário de solicitações de amanhã até 30 dias corridos, excluindo domingos, exceto 20/12/2026"></div>
             <div id="bookingSundayExceptions" class="booking-sunday-exceptions" role="status" aria-live="polite" hidden></div>
@@ -450,7 +462,7 @@
   <script type="module" src="./producao-admin.js?v=270"></script>
   <script type="module" src="./comercial-admin.js?v=270"></script>
   <script type="module" src="./tabelas-v24.js?v=270"></script>
-  <script type="module" src="./agendamento-admin.js?v=270-contato2"></script>
+  <script type="module" src="./agendamento-admin.js?v=270-logistica1"></script>
   <script type="module" src="./programacao-entrada.js?v=270"></script>
   <script type="module" src="./impressao-v25.js?v=270"></script>
   <script type="module" src="./financeiro-v27.js?v=270"></script>

@@ -1,13 +1,14 @@
 import {supabase,state,notify,esc,today} from './app.js?v=270';
+import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=1';
 
-let solicitacoes=[], programados=new Map(), selectedDate=null, loading=false, channel=null;
+let solicitacoes=[], programados=new Map(), selectedDate=null, loading=false, channel=null,lastBookingLoadOk=false;
 const byId=id=>document.getElementById(id);
 const plusDays=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const pretty=iso=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 const longDate=iso=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 const weekday=iso=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z')).replace('.','');
 const isSunday=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(iso+'T12:00:00Z').getUTCDay()===0;
-const DOMINGO_NATAL='2026-12-20';
+const DOMINGO_NATAL='2026-12-20',VESPERA='2026-12-24',CORTE=Date.parse('2026-12-24T11:00:00-03:00');
 const isBlockedSunday=iso=>isSunday(iso)&&iso!==DOMINGO_NATAL;
 const serviceName=id=>state.services.find(s=>s.id===id)?.nome||'Serviço cadastrado';
 const extrasNames=ids=>(ids||[]).map(id=>state.additionalCatalog.find(x=>x.id===id)?.nome||'Adicional indisponível').join(', ')||'Nenhum';
@@ -40,7 +41,7 @@ function initPrintDate(){
 }
 async function loadBookings(){
   if(!allowed()||!supabase||loading)return;
-  loading=true;
+  loading=true;lastBookingLoadOk=false;
   try {
     initPrintDate();
     const {current,start,end}=ranges();
@@ -55,14 +56,15 @@ async function loadBookings(){
     if(schedule.error)throw schedule.error;
     solicitacoes=reqs.data||[];
     programados=new Map((schedule.data||[]).map(r=>[r.solicitacao_id,r]));
-    if(selectedDate && (selectedDate<start||selectedDate>end||isBlockedSunday(selectedDate)))selectedDate=null;
-    render();
+    if(selectedDate && (selectedDate<(current===VESPERA?current:start)||selectedDate>end||isBlockedSunday(selectedDate)))selectedDate=null;
+    initExportDates();
+    lastBookingLoadOk=true;render();
   }catch(e){notify('Erro ao consultar agendamentos: '+e.message,'error');}
   finally{loading=false;}
 }
 function render(){
   if(!allowed())return;
-  const {start}=ranges();
+  const {start,current}=ranges();
   const pending=solicitacoes.filter(r=>r.status==='pendente').sort(porDataETutor);
   const approved=solicitacoes.filter(r=>r.status==='aprovado' && programados.has(r.id)).sort(porDataETutor);
   byId('bookingPendingCount').textContent=pending.length;
@@ -70,13 +72,16 @@ function render(){
   const tab=byId('bookingTabCount');tab.hidden=pending.length===0;tab.textContent=pending.length;
 
   let grid='';
-  for(let i=0;i<30;i++){
+  for(let i=current===VESPERA?-1:0;i<30;i++){
     const iso=plusDays(start,i);
     if(isBlockedSunday(iso))continue; // Mantém exatamente os 30 dias corridos, sem preencher com datas posteriores.
     const dayP=pending.filter(r=>r.data_desejada===iso).length;
     const dayA=approved.filter(r=>r.data_desejada===iso).length;
+    const special=iso===VESPERA;
+    const occupied=special?solicitacoes.filter(r=>r.data_desejada===iso).length:0;
     const counts=(dayP?'<small aria-label="'+dayP+' aguardando aprovação">⏳ '+dayP+'</small>':'')
-      +(dayA?'<small class="ok" aria-label="'+dayA+' aprovados">✓ '+dayA+'</small>':'');
+      +(dayA?'<small class="ok" aria-label="'+dayA+' aprovados">✓ '+dayA+'</small>':'')
+      +(special?'<small class="booking-vespera-status">'+occupied+'/20 · até 11h'+(Date.now()>=CORTE?' · Encerrado':occupied>=20?' · Lotado':'')+'</small>':'');
     grid+='<button type="button" class="appointment-day'+(selectedDate===iso?' selected':'')
       +'" data-booking-day="'+iso+'" aria-pressed="'+(selectedDate===iso)+'" aria-label="'+esc(pretty(iso))+'">'
       +'<div><span class="weekday">'+esc(weekday(iso))+'</span><br><strong>'
@@ -103,6 +108,7 @@ function render(){
   byId('bookingApprovedList').innerHTML=scopedApproved.length
     ? scopedApproved.map(r=>card(r,false)).join('')
     : '<div class="booking-empty">Nenhum atendimento aprovado neste período.</div>';
+  updateExportSummary();
 }
 function contactHtml(r){
   const tel=String(r.telefone_tutor||"");
@@ -128,7 +134,7 @@ function card(r,pending){
   return '<article class="booking-card farol-card farol-'+badgeColor+'">'
     +'<div class="booking-card-head"><strong>'+esc(r.pet_nome)+'</strong>'+badge(stateLabel)+'</div>'
     +'<div class="booking-card-meta"><b>Tutor:</b> '+esc(r.tutor_nome)+'</div>'+contactHtml(r)
-    +'<div class="booking-card-meta"><b>Data do agendamento:</b> '+esc(pretty(r.data_desejada))+'</div>'
+    +'<div class="booking-card-meta"><b>Data do agendamento:</b> '+esc(pretty(r.data_desejada))+(r.data_desejada===VESPERA?' · atendimento até 11h':'')+'</div>'
     +'<div class="booking-card-meta"><b>Solicitado em:</b> '+esc(dataSolicitacao(r.criado_em))+' <small>(horário de Brasília)</small></div>'
     +'<div class="booking-card-meta"><b>Porte:</b> '+esc(sizeLabels[r.porte]||r.porte)+'</div>'
     +(isBlockedSunday(r.data_desejada)?'<div class="booking-sunday-inline"><strong>Exceção:</strong> domingo não operacional. Revisar agendamento preexistente.</div>':'')
@@ -158,7 +164,7 @@ function printSchedule(){
   initPrintDate();
   const date=byId('printBookingDate').value;
   if(date<today() || date>plusDays(today(),30))return notify('Selecione uma data válida para impressão.','error');
-  const list=solicitacoes.filter(r=>r.data_desejada===date && r.status==='aprovado' && programados.has(r.id));
+  const list=solicitacoes.filter(r=>r.data_desejada===date && r.status==='aprovado' && programados.has(r.id)).sort(porDataETutor);
   const counters={programado:0,entrada_realizada:0,recusado:0};
   for(const r of list){const status=programados.get(r.id).status;if(status in counters)counters[status]++;}
   const rows=list.map((r,i)=>{
@@ -212,6 +218,8 @@ byId('bookingCalendar').addEventListener('click',event=>{
   if(!button)return;
   selectedDate=selectedDate===button.dataset.bookingDay?null:button.dataset.bookingDay;
   if(selectedDate)byId('printBookingDate').value=selectedDate;
+  byId('exportBookingFrom').value=selectedDate||ranges().current;
+  byId('exportBookingTo').value=selectedDate||ranges().end;
   render();
 });
 byId('bookingPendingList').addEventListener('click',event=>{
@@ -239,8 +247,84 @@ document.querySelectorAll('[data-admin-tab="agendamentos"]').forEach(button=>but
 supabase?.auth.onAuthStateChange(event=>{
   if(event==='SIGNED_OUT'){
     solicitacoes=[];programados=new Map();selectedDate=null;cleanPrint();
+    resetExportFilters();updateExportSummary();
     if(channel){supabase.removeChannel(channel);channel=null;}
   }
 });
+
+const exportIds=['exportBookingFrom','exportBookingTo','exportBookingStatus','exportBookingTransport','exportBookingSearch','exportBookingSort'];
+const dateBr=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
+const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const telOf=r=>/^[1-9][0-9]{9,10}$/.test(r.telefone_tutor||'')?'('+r.telefone_tutor.slice(0,2)+') '+r.telefone_tutor.slice(2,-4)+'-'+r.telefone_tutor.slice(-4):'Não informado';
+const waOf=r=>r.whatsapp_autorizado===true?'Autorizado':r.whatsapp_autorizado===false?'Não autorizado':'Não informado';
+const bookingState=r=>r.status==='pendente'?'pendente':(programados.get(r.id)?.status||'programado');
+const bookingStateLabel=r=>bookingState(r)==='pendente'?'Pendente de aprovação':bookingState(r)==='programado'?'Aprovado / aguardando entrada':statusLabels[bookingState(r)]||'Aprovado';
+const reasonOf=r=>{const p=programados.get(r.id);return p?.status==='recusado'?[reasonLabels[p.motivo_recusa]||'',p.justificativa_outro||''].filter(Boolean).join(' · '):'';};
+const exportTransport=r=>r.transporte_bolhas===true?'Bolhas & Latidos':r.transporte_bolhas===false?'Por conta do tutor':'Não informado';
+function initExportDates(){
+  const {current,end}=ranges();
+  for(const [id,fallback] of [['exportBookingFrom',current],['exportBookingTo',end]]){
+    const el=byId(id);el.min=current;el.max=end;
+    if(!el.value||el.value<current||el.value>end)el.value=fallback;
+  }
+}
+function resetExportFilters(){
+  byId('exportBookingFrom').value=ranges().current;
+  byId('exportBookingTo').value=ranges().end;
+  byId('exportBookingStatus').value='todos';
+  byId('exportBookingTransport').value='todos';
+  byId('exportBookingSearch').value='';
+  byId('exportBookingSort').value='data';
+}
+function filteredExport(){
+  const from=byId('exportBookingFrom').value,to=byId('exportBookingTo').value;
+  const status=byId('exportBookingStatus').value,transport=byId('exportBookingTransport').value;
+  const raw=byId('exportBookingSearch').value,query=norm(raw),digits=raw.replace(/\D/g,'');
+  const sort=byId('exportBookingSort').value;
+  const valid=!!from&&!!to&&from<=to&&from>=ranges().current&&to<=ranges().end;
+  const list=!valid?[]:solicitacoes.filter(r=>
+    r.data_desejada>=from&&r.data_desejada<=to&&
+    (status==='todos'||(status==='aprovados'?r.status==='aprovado':bookingState(r)===status))&&
+    (transport==='todos'||(transport==='sim'?r.transporte_bolhas===true:transport==='nao'?r.transporte_bolhas===false:r.transporte_bolhas==null))&&
+    (!query||norm([r.tutor_nome,r.pet_nome,r.raca,r.rua,r.numero,r.bairro,r.cidade,r.cep,telOf(r),serviceName(r.servico_id)].join(' ')).includes(query)||
+    (digits.length>=3&&/^[\d()+\s.-]+$/.test(raw)&&String(r.telefone_tutor||'').includes(digits))));
+  list.sort(sort==='rota'?(a,b)=>a.data_desejada.localeCompare(b.data_desejada)||tutorCollator.compare(a.cidade||'',b.cidade||'')||tutorCollator.compare(a.bairro||'',b.bairro||'')||tutorCollator.compare(a.rua||'',b.rua||'')||porDataETutor(a,b):porDataETutor);
+  return {from,to,valid,list,status,transport,sort};
+}
+function updateExportSummary(){
+  const f=filteredExport(),count=f.list.length,transport=f.list.filter(r=>r.transporte_bolhas===true).length;
+  byId('exportBookingSummary').textContent=!f.valid?'Informe um período válido.':count+' agendamento(s) no relatório · '+transport+' com transporte da loja · '+f.list.filter(r=>r.status==='pendente').length+' pendente(s)';
+  for(const id of ['exportBookingExcel','exportBookingPdf'])byId(id).disabled=!allowed()||!f.valid||!count;
+}
+async function exportBookings(kind){
+  if(!allowed())return;
+  if(loading)return notify('Aguarde a atualização dos agendamentos e tente novamente.','error');
+  await loadBookings();
+  if(!allowed()||!lastBookingLoadOk)return;
+  const f=filteredExport();
+  if(!f.valid||!f.list.length)return notify('Nenhum agendamento para exportar com os filtros selecionados.','error');
+  const day=f.from===f.to?f.from:f.from+'-a-'+f.to;
+  try{
+    if(kind==='xlsx'){
+      const headers=['Data do agendamento','Horário limite','Tutor','Pet','Telefone','WhatsApp','Situação','Transporte','CEP','Rua','Número','Complemento','Bairro','Cidade','UF','Porte','Espécie','Raça','Pelagem','Serviço','Adicionais','Solicitado em (Brasília)','Motivo da recusa'];
+      const rows=f.list.map(r=>[r.data_desejada,r.data_desejada===VESPERA?'11h':'Não definido',r.tutor_nome,r.pet_nome,telOf(r),waOf(r),bookingStateLabel(r),exportTransport(r),r.cep||'',r.rua||'',r.numero||'',r.complemento||'',r.bairro||'',r.cidade||'',r.uf||'',sizeLabels[r.porte]||r.porte,speciesLabel(r),breedLabel(r),r.pelagem||'',serviceName(r.servico_id),extrasNames(r.adicionais),dataSolicitacao(r.criado_em),reasonOf(r)]);
+      const blob=makeXlsx(headers,rows,[20,18,30,24,20,20,35,22,14,32,12,25,24,24,8,14,16,28,15,30,42,27,40]);
+      downloadBookingFile(blob,'bolhas-agendamentos-'+day+'.xlsx');
+    }else{
+      const headers=['Data / limite','Tutor / pet','Contato / WhatsApp','Serviço / porte','Transporte','Endereço de coleta','Situação','Solicitado em'];
+      const rows=f.list.map(r=>[dateBr(r.data_desejada)+(r.data_desejada===VESPERA?'\nAté 11h':''),r.tutor_nome+'\nPet: '+r.pet_nome+'\n'+breedLabel(r),telOf(r)+'\nWhatsApp: '+waOf(r),serviceName(r.servico_id)+'\n'+(sizeLabels[r.porte]||r.porte)+'\n'+extrasNames(r.adicionais),exportTransport(r),r.transporte_bolhas===true?addressOf(r):r.transporte_bolhas===false?'Não solicitado':addressOf(r),bookingStateLabel(r)+(reasonOf(r)?'\n'+reasonOf(r):''),dataSolicitacao(r.criado_em)]);
+      const label=id=>byId(id).selectedOptions[0]?.textContent||'';
+      const summary=dateBr(f.from)+' a '+dateBr(f.to)+' | '+f.list.length+' registros | Transporte: '+f.list.filter(r=>r.transporte_bolhas===true).length+' | '+label('exportBookingStatus')+' | '+label('exportBookingTransport')+' | '+label('exportBookingSort')+(byId('exportBookingSearch').value?' | Busca: '+byId('exportBookingSearch').value:'')+' | Emitido em '+dataSolicitacao(new Date().toISOString());
+      downloadBookingFile(makePdf(headers,rows,summary,[62,116,97,108,72,175,80,80]),'bolhas-agendamentos-'+day+'.pdf');
+    }
+    notify('Relatório exportado com '+f.list.length+' agendamento(s).','success');
+  }catch(e){notify('Não foi possível exportar: '+e.message,'error');}
+}
+for(const id of exportIds)byId(id).addEventListener(id==='exportBookingSearch'?'input':'change',updateExportSummary);
+byId('resetBookingExport').addEventListener('click',()=>{resetExportFilters();updateExportSummary();});
+byId('exportBookingExcel').addEventListener('click',()=>exportBookings('xlsx'));
+byId('exportBookingPdf').addEventListener('click',()=>exportBookings('pdf'));
+initExportDates();
+
 initPrintDate();
 setInterval(()=>{if(allowed() && isVisible())loadBookings();},45000);
