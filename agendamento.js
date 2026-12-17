@@ -9,17 +9,29 @@ const weekday=iso=>new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:"UT
 const dateLabel=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
 const isSunday=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(iso+"T12:00:00Z").getUTCDay()===0;
 const NATAL_INICIO="2026-12-18", NATAL_FIM="2026-12-24", DOMINGO_NATAL="2026-12-20";
-const VESPERA=NATAL_FIM, CORTE=Date.parse("2026-12-24T11:00:00-03:00");
+const VESPERA=NATAL_FIM, DIA_LOTADO="2026-12-23", CORTE=Date.parse("2026-12-24T11:00:00-03:00");
+const MENSAGEM_LOTADO="Desculpe, neste dia não temos mais vagas disponíveis para agendamento. Esperamos atendê-lo em outra data! Entre em contato conosco ou utilize o calendário para selecionar outro dia e solicitar seu agendamento.";
 let disponibilidadeVespera=null;
 const janelaData=(iso,hoje=dateIso())=>/^\d{4}-\d{2}-\d{2}$/.test(iso)&&iso>=NATAL_INICIO&&iso<=NATAL_FIM&&iso>=(iso===VESPERA?hoje:addDays(hoje,1))&&iso<=addDays(hoje,30)&&(!isSunday(iso)||iso===DOMINGO_NATAL);
 const vesperaAberta=()=>Date.now()<CORTE&&disponibilidadeVespera?.encerrado===false&&Number.isInteger(disponibilidadeVespera?.restantes)&&disponibilidadeVespera.restantes>0;
-const dataPermitida=(iso,hoje=dateIso())=>janelaData(iso,hoje)&&(iso!==VESPERA||vesperaAberta());
+const dataPermitida=(iso,hoje=dateIso())=>iso!==DIA_LOTADO&&janelaData(iso,hoje)&&(iso!==VESPERA||vesperaAberta());
 function statusVespera(){
-  if(Date.now()>=CORTE||disponibilidadeVespera?.encerrado)return "Encerrado às 11h";
   if(disponibilidadeVespera?.restantes===0)return "20 vagas preenchidas";
+  if(Date.now()>=CORTE||disponibilidadeVespera?.encerrado)return "Encerrado às 11h";
   if(Number.isInteger(disponibilidadeVespera?.restantes))return disponibilidadeVespera.restantes+" de 20 vagas · até 11h";
   return "Consultando vagas";
 }
+function isFull(iso){return iso===DIA_LOTADO||(iso===VESPERA&&disponibilidadeVespera?.restantes===0);}
+function unavailableMessage(iso){
+  if(isFull(iso))return MENSAGEM_LOTADO;
+  if(iso===VESPERA&&(Date.now()>=CORTE||disponibilidadeVespera?.encerrado))return "Desculpe, o agendamento de 24/12 foi encerrado às 11h (horário de Brasília). Esperamos atendê-lo em outra data!";
+  if(iso===VESPERA&&!vesperaAberta())return "Estamos consultando as vagas disponíveis para 24/12. Aguarde alguns instantes ou escolha outra data no calendário.";
+  return "Selecione uma data disponível no calendário.";
+}
+function showCalendarNotice(iso,message=unavailableMessage(iso)){
+  const box=byId("calendarNotice");box.textContent=(iso?dateLabel(iso)+" — ":"")+message;box.hidden=false;
+}
+function hideCalendarNotice(){const box=byId("calendarNotice");box.hidden=true;box.textContent="";}
 async function refreshAvailability(){
   if(!endpoint||dateIso()>VESPERA)return;
   try{
@@ -150,34 +162,51 @@ byId("transporteBolhas").addEventListener("change",()=>{updateTransport();schedu
 function error(message){byId("publicError").textContent=message;byId("publicError").hidden=false;byId("publicError").scrollIntoView({behavior:"smooth",block:"nearest"});}
 function clearError(){byId("publicError").hidden=true;}
 function renderCalendar(){
-  const today=dateIso(), min=addDays(today,1), max=addDays(today,30);
-  const previous=byId("desiredDate").value;
-  byId("calendarRange").innerHTML="";
-  for(let n=today===VESPERA?0:1;n<=30;n++){
+  const today=dateIso(), previous=byId("desiredDate").value;
+  const calendar=byId("calendarRange");
+  calendar.innerHTML="";
+  for(let n=(today===VESPERA||today===DIA_LOTADO)?0:1;n<=30;n++){
     const iso=addDays(today,n);
-    if(!janelaData(iso,today))continue;
+    if(!janelaData(iso,today)&&!(iso===DIA_LOTADO&&iso===today))continue;
+    const available=dataPermitida(iso,today);
     const b=document.createElement("button");b.type="button";b.className="calendar-day";
-    b.setAttribute("aria-pressed",String(iso===previous));
+    b.dataset.available=String(available);
+    b.setAttribute("aria-pressed",String(available&&iso===previous));
     b.setAttribute("aria-label",pretty(iso));
     const d=document.createElement("strong");d.textContent=dateLabel(iso);
     const w=document.createElement("small");w.textContent=weekday(iso);
     b.append(d,w);
     if(iso===DOMINGO_NATAL){b.classList.add("natal-special-day");const note=document.createElement("small");note.textContent="Sem transporte";b.append(note);}
-    if(iso===VESPERA){b.classList.add("natal-special-day");const note=document.createElement("small");note.textContent=statusVespera();b.append(note);b.disabled=!vesperaAberta();b.setAttribute("aria-label",pretty(iso)+" · "+statusVespera());}
+    if(iso===DIA_LOTADO||iso===VESPERA){
+      const note=document.createElement("small");
+      note.textContent=iso===DIA_LOTADO?"Sem vagas":statusVespera();
+      b.classList.add("natal-special-day");
+      if(!available)b.classList.add("calendar-day-unavailable");
+      b.append(note);
+      b.setAttribute("aria-label",pretty(iso)+" · "+note.textContent+(!available?" · consultar aviso":""));
+    }
+    // Datas indisponíveis continuam clicáveis apenas para exibir o aviso; não são selecionáveis.
     b.addEventListener("click",()=>{
-      if(!dataPermitida(iso,today)){renderCalendar();return;}
+      if(!dataPermitida(iso,dateIso())){
+        byId("desiredDate").value="";
+        for(const c of calendar.querySelectorAll("button"))c.setAttribute("aria-pressed","false");
+        byId("selectedDay").textContent=calendar.querySelector('[data-available="true"]')?"Nenhuma data selecionada.":"Não há mais datas disponíveis no momento.";
+        showCalendarNotice(iso);updateTransport();scheduleEstimate();return;
+      }
+      hideCalendarNotice();clearError();
       byId("desiredDate").value=iso;
-      for(const c of byId("calendarRange").querySelectorAll("button"))c.setAttribute("aria-pressed",String(c===b));
+      for(const c of calendar.querySelectorAll("button"))c.setAttribute("aria-pressed",String(c===b));
       byId("selectedDay").textContent="Data desejada: "+pretty(iso)+(iso===VESPERA?" · atendimento até 11h":"");
       updateTransport();scheduleEstimate();
     });
-    byId("calendarRange").append(b);
+    calendar.append(b);
   }
   if(!dataPermitida(previous,today)){
     byId("desiredDate").value="";
     byId("selectedDay").textContent="Nenhuma data selecionada.";
+    if(previous)showCalendarNotice(previous);
   }
-  if(!byId("calendarRange").querySelector("button:not(:disabled)"))byId("selectedDay").textContent="Não há mais datas disponíveis no momento.";
+  if(!calendar.querySelector('[data-available="true"]'))byId("selectedDay").textContent="Não há mais datas disponíveis no momento.";
 }
 async function loadServices(){
   const select=byId("servicoPet");
@@ -260,7 +289,7 @@ byId("bookingForm").addEventListener("submit",async event=>{
   event.preventDefault();clearError();
   const iso=byId("desiredDate").value,hoje=dateIso();
   if(!dataPermitida(iso,hoje)){
-    error(iso===VESPERA?statusVespera():"Selecione uma data disponível de 18 a 24/12/2026.");renderCalendar();updateTransport();scheduleEstimate();return;
+    error(unavailableMessage(iso));renderCalendar();updateTransport();scheduleEstimate();return;
   }
   if(iso===DOMINGO_NATAL)updateTransport();
   if(!validarTelefone()){byId("tutorTelefone").reportValidity();error("Informe um telefone válido com DDD.");return;}
@@ -276,14 +305,22 @@ byId("bookingForm").addEventListener("submit",async event=>{
   try{
     const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values())});
     const data=await res.json();
-    if(!res.ok||!data.ok)throw Error(data.erro||"Não foi possível enviar a solicitação.");
+    if(!res.ok||!data.ok){
+      if(data.codigo==="agenda_lotada"){
+        if(iso===VESPERA)disponibilidadeVespera={data:VESPERA,limite:20,restantes:0,encerrado:false};
+        renderCalendar();showCalendarNotice(iso,MENSAGEM_LOTADO);updateTransport();scheduleEstimate();
+        if(iso===VESPERA)void refreshAvailability();
+        return;
+      }
+      throw Error(data.erro||"Não foi possível enviar a solicitação.");
+    }
     if(iso===VESPERA)void refreshAvailability();
     byId("requestCard").hidden=true;byId("bookingSuccess").hidden=false;byId("bookingSuccess").scrollIntoView({behavior:"smooth",block:"start"});
   }catch(e){error(e.message||"Não foi possível enviar a solicitação.");if(iso===VESPERA)void refreshAvailability();}
   finally{button.disabled=false;button.textContent="Enviar solicitação de agendamento";}
 });
 byId("newBooking").addEventListener("click",()=>{
-  byId("bookingForm").reset();byId("tutorTelefone").setCustomValidity("");byId("desiredDate").value="";renderCalendar();updateSpecies();updateTransport();updateIncluded();scheduleEstimate();
+  byId("bookingForm").reset();byId("tutorTelefone").setCustomValidity("");byId("desiredDate").value="";hideCalendarNotice();renderCalendar();updateSpecies();updateTransport();updateIncluded();scheduleEstimate();
   byId("bookingSuccess").hidden=true;byId("requestCard").hidden=false;clearError();
   byId("requestCard").scrollIntoView({behavior:"smooth",block:"start"});
 });

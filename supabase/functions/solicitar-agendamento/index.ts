@@ -26,6 +26,9 @@ const brazilToday=()=>new Intl.DateTimeFormat("sv-SE",{
   year:"numeric",month:"2-digit",day:"2-digit",timeZone:"America/Sao_Paulo"
 }).format(new Date());
 const VESPERA = "2026-12-24";
+const DIA_LOTADO = "2026-12-23";
+const MENSAGEM_LOTADO = "Desculpe, neste dia não temos mais vagas disponíveis para agendamento. Esperamos atendê-lo em outra data! Entre em contato conosco ou utilize o calendário para selecionar outro dia e solicitar seu agendamento.";
+const lotado = () => respond({erro:MENSAGEM_LOTADO,codigo:"agenda_lotada"},409);
 const cutoff = new Date("2026-12-24T11:00:00-03:00");
 const hex = (bytes:ArrayBuffer)=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
 
@@ -163,6 +166,7 @@ Deno.serve(async (req:Request):Promise<Response>=>{
   const rua=text(input.rua,180),numero=text(input.numero,20);
   const complemento=text(input.complemento,180);
   const bairro=text(input.bairro,120),cidade=text(input.cidade,120),uf=text(input.uf,2).toUpperCase();
+  if(data_desejada===DIA_LOTADO)return lotado();
   const hoje=brazilToday(), minimo=plusDays(hoje,1), maximo=plusDays(hoje,30);
   if(data_desejada===VESPERA && Date.now()>=cutoff.getTime())
     return respond({erro:"Agenda de 24/12 encerrada às 11h (horário de Brasília)."},409);
@@ -229,7 +233,7 @@ Deno.serve(async (req:Request):Promise<Response>=>{
     status:"pendente"
   });
   if(error){
-    if(data_desejada===VESPERA && (error.message.includes("20 vagas") || error.code==="23505")) return respond({erro:"As 20 vagas de 24/12 já foram preenchidas."},409);
+    if(data_desejada===DIA_LOTADO || (data_desejada===VESPERA && (error.message.includes("20 vagas") || error.code==="23505"))) return lotado();
     if(data_desejada===VESPERA && error.message.includes("encerrada")) return respond({erro:"Agenda de 24/12 encerrada às 11h (horário de Brasília)."},409);
     console.error("Erro ao criar solicitação:",error.code);
     return respond({erro:"Não foi possível registrar a solicitação. Tente novamente."},503);
