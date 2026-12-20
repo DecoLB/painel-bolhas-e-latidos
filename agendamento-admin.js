@@ -8,7 +8,7 @@ const pretty=iso=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',y
 const longDate=iso=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 const weekday=iso=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z')).replace('.','');
 const isSunday=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(iso+'T12:00:00Z').getUTCDay()===0;
-const DOMINGO_NATAL='2026-12-20',DIA_LOTADO='2026-12-23',VESPERA='2026-12-24',CORTE=Date.parse('2026-12-24T11:00:00-03:00');
+const DOMINGO_NATAL='2026-12-20',DIA_23='2026-12-23',VESPERA='2026-12-24',CORTE=Date.parse('2026-12-24T11:00:00-03:00');
 const isBlockedSunday=iso=>isSunday(iso)&&iso!==DOMINGO_NATAL;
 const serviceName=id=>state.services.find(s=>s.id===id)?.nome||'Serviço cadastrado';
 const extrasNames=ids=>(ids||[]).map(id=>state.additionalCatalog.find(x=>x.id===id)?.nome||'Adicional indisponível').join(', ')||'Nenhum';
@@ -56,7 +56,7 @@ async function loadBookings(){
     if(schedule.error)throw schedule.error;
     solicitacoes=reqs.data||[];
     programados=new Map((schedule.data||[]).map(r=>[r.solicitacao_id,r]));
-    if(selectedDate && (selectedDate<((current===VESPERA||current===DIA_LOTADO)?current:start)||selectedDate>end||isBlockedSunday(selectedDate)))selectedDate=null;
+    if(selectedDate && (selectedDate<((current===VESPERA||current===DIA_23)?current:start)||selectedDate>end||isBlockedSunday(selectedDate)))selectedDate=null;
     initExportDates();
     lastBookingLoadOk=true;render();
   }catch(e){notify('Erro ao consultar agendamentos: '+e.message,'error');}
@@ -72,7 +72,7 @@ function render(){
   const tab=byId('bookingTabCount');tab.hidden=pending.length===0;tab.textContent=pending.length;
 
   let grid='';
-  for(let i=(current===VESPERA||current===DIA_LOTADO)?-1:0;i<30;i++){
+  for(let i=(current===VESPERA||current===DIA_23)?-1:0;i<30;i++){
     const iso=plusDays(start,i);
     if(isBlockedSunday(iso))continue; // Mantém exatamente os 30 dias corridos, sem preencher com datas posteriores.
     const dayP=pending.filter(r=>r.data_desejada===iso).length;
@@ -81,7 +81,6 @@ function render(){
     const occupied=special?solicitacoes.filter(r=>r.data_desejada===iso).length:0;
     const counts=(dayP?'<small aria-label="'+dayP+' aguardando aprovação">⏳ '+dayP+'</small>':'')
       +(dayA?'<small class="ok" aria-label="'+dayA+' aprovados">✓ '+dayA+'</small>':'')
-      +(iso===DIA_LOTADO?'<small aria-label="Novas solicitações bloqueadas">Sem novas vagas</small>':'')
       +(special?'<small class="booking-vespera-status">'+occupied+'/20 · até 11h'+(Date.now()>=CORTE?' · Encerrado':occupied>=20?' · Lotado':'')+'</small>':'');
     grid+='<button type="button" class="appointment-day'+(selectedDate===iso?' selected':'')
       +'" data-booking-day="'+iso+'" aria-pressed="'+(selectedDate===iso)+'" aria-label="'+esc(pretty(iso))+'">'

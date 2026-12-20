@@ -9,19 +9,19 @@ const weekday=iso=>new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:"UT
 const dateLabel=iso=>iso.slice(8,10)+"/"+iso.slice(5,7);
 const isSunday=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(iso+"T12:00:00Z").getUTCDay()===0;
 const NATAL_INICIO="2026-12-18", NATAL_FIM="2026-12-24", DOMINGO_NATAL="2026-12-20";
-const VESPERA=NATAL_FIM, DIA_LOTADO="2026-12-23", CORTE=Date.parse("2026-12-24T11:00:00-03:00");
+const VESPERA=NATAL_FIM, CORTE=Date.parse("2026-12-24T11:00:00-03:00");
 const MENSAGEM_LOTADO="Desculpe, neste dia não temos mais vagas disponíveis para agendamento. Esperamos atendê-lo em outra data! Entre em contato conosco ou utilize o calendário para selecionar outro dia e solicitar seu agendamento.";
 let disponibilidadeVespera=null;
 const janelaData=(iso,hoje=dateIso())=>/^\d{4}-\d{2}-\d{2}$/.test(iso)&&iso>=NATAL_INICIO&&iso<=NATAL_FIM&&iso>=(iso===VESPERA?hoje:addDays(hoje,1))&&iso<=addDays(hoje,30)&&(!isSunday(iso)||iso===DOMINGO_NATAL);
 const vesperaAberta=()=>Date.now()<CORTE&&disponibilidadeVespera?.encerrado===false&&Number.isInteger(disponibilidadeVespera?.restantes)&&disponibilidadeVespera.restantes>0;
-const dataPermitida=(iso,hoje=dateIso())=>iso!==DIA_LOTADO&&janelaData(iso,hoje)&&(iso!==VESPERA||vesperaAberta());
+const dataPermitida=(iso,hoje=dateIso())=>janelaData(iso,hoje)&&(iso!==VESPERA||vesperaAberta());
 function statusVespera(){
   if(disponibilidadeVespera?.restantes===0)return "20 vagas preenchidas";
   if(Date.now()>=CORTE||disponibilidadeVespera?.encerrado)return "Encerrado às 11h";
   if(Number.isInteger(disponibilidadeVespera?.restantes))return disponibilidadeVespera.restantes+" de 20 vagas · até 11h";
   return "Consultando vagas";
 }
-function isFull(iso){return iso===DIA_LOTADO||(iso===VESPERA&&disponibilidadeVespera?.restantes===0);}
+function isFull(iso){return iso===VESPERA&&disponibilidadeVespera?.restantes===0;}
 function unavailableMessage(iso){
   if(isFull(iso))return MENSAGEM_LOTADO;
   if(iso===VESPERA&&(Date.now()>=CORTE||disponibilidadeVespera?.encerrado))return "Desculpe, o agendamento de 24/12 foi encerrado às 11h (horário de Brasília). Esperamos atendê-lo em outra data!";
@@ -165,9 +165,9 @@ function renderCalendar(){
   const today=dateIso(), previous=byId("desiredDate").value;
   const calendar=byId("calendarRange");
   calendar.innerHTML="";
-  for(let n=(today===VESPERA||today===DIA_LOTADO)?0:1;n<=30;n++){
+  for(let n=today===VESPERA?0:1;n<=30;n++){
     const iso=addDays(today,n);
-    if(!janelaData(iso,today)&&!(iso===DIA_LOTADO&&iso===today))continue;
+    if(!janelaData(iso,today))continue;
     const available=dataPermitida(iso,today);
     const b=document.createElement("button");b.type="button";b.className="calendar-day";
     b.dataset.available=String(available);
@@ -177,9 +177,9 @@ function renderCalendar(){
     const w=document.createElement("small");w.textContent=weekday(iso);
     b.append(d,w);
     if(iso===DOMINGO_NATAL){b.classList.add("natal-special-day");const note=document.createElement("small");note.textContent="Sem transporte";b.append(note);}
-    if(iso===DIA_LOTADO||iso===VESPERA){
+    if(iso===VESPERA){
       const note=document.createElement("small");
-      note.textContent=iso===DIA_LOTADO?"Sem vagas":statusVespera();
+      note.textContent=statusVespera();
       b.classList.add("natal-special-day");
       if(!available)b.classList.add("calendar-day-unavailable");
       b.append(note);
