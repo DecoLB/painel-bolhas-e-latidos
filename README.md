@@ -1,3 +1,12 @@
+# V3.2.0 — Administração centralizada e visão gerencial (21/12/2026)
+
+- Três áreas administrativas: Visão gerencial, CRM e cadastros, Financeiro. Preservados os 11 módulos, com navegação agrupada e responsiva.
+- Dashboard com períodos predefinidos/personalizados, tutor, pet, profissional, serviço, adicionais, espécie, porte, raça, transporte, pacote e status. Gráficos interativos, tabela paginada e exportações Excel/PDF.
+- Indicadores por data de entrada, início e conclusão; fila atual independente do período; agendamentos por data programada; utilização e reserva de pacotes; valores completos de referência, ticket médio e recebimentos confirmados separados.
+- Identidades CRM por ID; registros legados sem vínculo agrupados por nome informado, sem associar automaticamente a um cliente cadastrado. O filtro de profissional usa execução registrada (não previsão), com valores integrais dos atendimentos, sem rateio. Dados complementares indisponíveis não são apresentados como zero.
+- Sem migração ou mudanças nas regras de agenda, pacote, operação, retenção, papéis e permissões. Relatório diário e impressão mantidos no gerencial. O conteúdo financeiro continua reservado ao administrador.
+- Teste de cálculos: `node tests/v32-gestao.mjs`.
+
 # V3.1.1 — Histórico preservado (21/12/2026)
 
 - A purga automática de sete dias foi desativada para agendamentos, programações, atendimentos e fotos. As migrações 040/041 tornam a rotina antiga inofensiva e preservam recusas administrativas com data e autor sem consumir vaga.

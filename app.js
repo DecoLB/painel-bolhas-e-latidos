@@ -1,4 +1,4 @@
-import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=311';
+import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=320';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 
 const config = window.BOLHAS_CONFIG || {};
@@ -57,7 +57,6 @@ function renderEntryBreeds(){
   }
 }
 const statusBadge = (tone,label) => '<span class="tag farol-tag status-'+tone+'"><span class="farol-dot" aria-hidden="true"></span>'+esc(label)+'</span>';
-const setFarol = (id,tone) => { const node=byId(id)?.closest('.stat-card, .insight-mini'); if(node)node.dataset.farol=tone; };
 
 const state = { services:[], professionals:[], attendances:[], etapas:[], etapaProfissionais:[], breeds:[], additionalCatalog:[], images:new Map(), channel:null, busy:false, photo:null, stream:null, page:'admin', role:null };
 const serviceName = id => state.services.find(s => s.id === id)?.nome || 'Serviço indisponível';
@@ -101,11 +100,27 @@ function switchPage(page) {
   }
   for (const button of document.querySelectorAll('[data-page]')) button.classList.toggle('active', button.dataset.page === page);
   if (page === 'telao') renderTV();
+  if (page === 'admin') window.dispatchEvent(new Event('bolhas:admin-visible'));
 }
+const lastAdminTab={gestao:'gerencial',crm:'crm',financeiro:'producao'};
 function switchAdminTab(tab) {
   if(state.role !== 'admin') return;
+  const target=document.querySelector('[data-admin-tab="'+tab+'"]');
+  if(!target)return;
+  const group=target.dataset.group;
+  lastAdminTab[group]=tab;
   for(const el of document.querySelectorAll('.admin-panel')) el.hidden = el.id !== 'admin-'+tab;
-  for(const button of document.querySelectorAll('[data-admin-tab]')) button.classList.toggle('active',button.dataset.adminTab===tab);
+  for(const button of document.querySelectorAll('[data-admin-tab]')){
+    const selected=button.dataset.adminTab===tab;
+    button.classList.toggle('active',selected);
+    if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  }
+  for(const el of document.querySelectorAll('[data-admin-subgroup]')) el.hidden=el.dataset.adminSubgroup!==group;
+  for(const button of document.querySelectorAll('[data-admin-group]')){
+    const selected=button.dataset.adminGroup===group;
+    button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));
+  }
+  window.dispatchEvent(new CustomEvent('bolhas:admin-tab',{detail:tab}));
 }
 async function getUserRole() {
   const {data:{user},error} = await supabase.auth.getUser();
@@ -147,6 +162,7 @@ function showLogin() {
   if(state.channel && supabase) { supabase.removeChannel(state.channel); state.channel=null; }
   stopCamera();
   state.role=null;
+  window.dispatchEvent(new Event('bolhas:session-ended'));
   byId('appShell').hidden=true;
   byId('loginScreen').hidden=false;
 }
@@ -226,126 +242,12 @@ function renderAdminLists() {
     '<div class="entity-row"><span class="entity-code">'+esc(p.sigla)+'</span><div class="entity-name">'+esc(p.nome)+'</div>'+statusBadge(p.ativo?'success':'neutral',p.ativo?'Ativo':'Inativo')+'<button type="button" class="btn btn-outline" data-toggle-professional="'+esc(p.id)+'">'+(p.ativo?'Desativar':'Ativar')+'</button></div>'
   ).join('') || '<div class="empty">Nenhum profissional cadastrado</div>';
 }
-function renderChart(nodeId, items) {
-  const target=byId(nodeId);
-  if(!items.length) {target.innerHTML='<div class="empty">Sem atendimentos concluídos nesta data</div>';return;}
-  const max=Math.max(...items.map(item=>item.count),1);
-  target.innerHTML=items.sort((a,b)=>b.count-a.count).map(item=>
-    '<div class="bar-row"><span class="bar-label" title="'+esc(item.name)+'">'+esc(item.name)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+100*item.count/max+'%"></div></div><span class="bar-value">'+item.count+'</span></div>'
-  ).join('');
-}
 function renderReport() {
   const date=byId('reportDate').value || today();
-  const done=state.attendances.filter(r=>r.status==='concluido' && dayOf(r.concluido_em)===date);
   const dailyRecords=state.attendances.filter(r=>dayOf(r.criado_em)===date || dayOf(r.concluido_em)===date);
-  const waiting=state.attendances.filter(r=>r.status==='aguardando').length;
-  const active=state.attendances.filter(r=>r.status==='em_execucao').length;
-  const times=done.map(r=>minutesBetween(r.iniciado_em,r.concluido_em)).filter(n=>n!==null);
-  byId('statCompleted').textContent=done.length;
-  byId('statWaiting').textContent=waiting;
-  byId('statActive').textContent=active;
-  byId('statDuration').textContent=times.length ? duration(Math.round(times.reduce((a,b)=>a+b,0)/times.length)) : '—';
-  setFarol('statCompleted','neutral');
-  setFarol('statWaiting',waiting>0?'warning':'neutral');
-  setFarol('statActive',active>0?'success':'neutral');
-  setFarol('statDuration','neutral');
-  renderInsights(date,done);
-  const byStaff=new Map(),byService=new Map();
-  for (const r of done) {
-    const s=serviceName(r.servico_id);
-    byService.set(s,(byService.get(s)||0)+1);
-    const stages=state.etapas.filter(e=>e.atendimento_id===r.id&&e.status==='concluido');
-    if(stages.length){
-      for(const stage of stages)for(const p of state.etapaProfissionais.filter(p=>
-        p.etapa_id===stage.id&&p.papel==='confirmado')){
-        const n=professionalName(p.profissional_id);
-        byStaff.set(n,(byStaff.get(n)||0)+1);
-      }
-    }else{
-      const n=professionalName(r.profissional_id);
-      byStaff.set(n,(byStaff.get(n)||0)+1);
-    }
-  }
-  renderChart('professionalsChart',[...byStaff].map(([name,count])=>({name,count})));
-  renderChart('servicesChart',[...byService].map(([name,count])=>({name,count})));
-  const byBreed=new Map(),bySpecies=new Map();
-  for(const r of done){
-    const breed=racaLabel(r),species=especieLabel(r);
-    byBreed.set(breed,(byBreed.get(breed)||0)+1);
-    bySpecies.set(species,(bySpecies.get(species)||0)+1);
-  }
-  renderChart('breedsChart',[...byBreed].map(([name,count])=>({name,count})));
-  renderChart('speciesChart',[...bySpecies].map(([name,count])=>({name,count})));
   byId('reportTable').innerHTML = dailyRecords.map(r=>
     '<tr><td>'+esc(r.animal_nome)+'</td><td>'+esc(especieLabel(r))+'</td><td>'+esc(racaLabel(r))+'</td><td>'+esc(pacoteLabel(r))+'</td><td>'+esc(transporteLabel(r))+'</td><td>'+esc(serviceName(r.servico_id))+'</td><td>'+esc(additionalNames(r.adicionais))+'</td><td>'+esc(manejoLabel(r))+'</td><td>'+esc(attendanceExecutors(r))+'</td><td>'+hourOf(r.criado_em)+'</td><td>'+hourOf(r.iniciado_em)+'</td><td>'+hourOf(r.concluido_em)+'</td><td>'+duration(minutesBetween(r.criado_em,r.iniciado_em))+'</td><td>'+duration(minutesBetween(r.iniciado_em,r.concluido_em))+'</td><td>'+statusBadge(r.status==='concluido'?'neutral':r.status==='em_execucao'?'success':'warning',r.status==='concluido'?'Concluído':r.status==='em_execucao'?'Em execução':'Aguardando')+'</td></tr>'
   ).join('') || '<tr><td colspan="15">Nenhum atendimento registrado na data selecionada.</td></tr>';
-}
-
-function renderInsights(date, done) {
-  if(state.role!=='admin')return;
-  const arrivals=state.attendances.filter(r=>dayOf(r.criado_em)===date);
-  const started=state.attendances.filter(r=>r.iniciado_em && dayOf(r.iniciado_em)===date);
-  const waitTimes=started.map(r=>minutesBetween(r.criado_em,r.iniciado_em)).filter(n=>n!==null);
-  const professionals=new Set(started.map(r=>r.profissional_id).filter(Boolean));
-  for(const e of state.etapas.filter(e=>e.iniciado_em&&dayOf(e.iniciado_em)===date))
-    for(const p of state.etapaProfissionais.filter(p=>
-      p.etapa_id===e.id&&(p.papel==='confirmado'||p.papel==='em_execucao')))
-      professionals.add(p.profissional_id);
-  const approvedArrivals=arrivals.filter(r=>Boolean(r.agendamento_id));
-  byId('insightEntries').textContent=String(arrivals.length);
-  byId('insightWait').textContent=waitTimes.length
-    ? duration(Math.round(waitTimes.reduce((sum,value)=>sum+value,0)/waitTimes.length)):'—';
-  byId('insightStaff').textContent=String(professionals.size);
-  byId('insightAppointments').textContent=String(approvedArrivals.length);
-  const transportCount=arrivals.filter(r=>r.transporte_bolhas===true).length;
-  byId('insightTransport').textContent=String(transportCount);
-  const packageCount=arrivals.filter(r=>r.pacote_pre_pago===true).length;
-  byId('insightPackages').textContent=String(packageCount);
-  setFarol('insightEntries','neutral');
-  setFarol('insightWait','neutral');
-  setFarol('insightStaff',professionals.size>0?'success':'neutral');
-  setFarol('insightAppointments',approvedArrivals.length>0?'success':'neutral');
-  setFarol('insightTransport',transportCount>0?'warning':'neutral');
-  setFarol('insightPackages',packageCount>0?'success':'neutral');
-
-  const anchor=new Date(date+'T12:00:00Z');
-  const dates=Array.from({length:7},(_,i)=>{
-    const d=new Date(anchor);d.setUTCDate(anchor.getUTCDate()+i-6);
-    return d.toISOString().slice(0,10);
-  });
-  const items=dates.map(day=>({
-    day,entries:state.attendances.filter(r=>dayOf(r.criado_em)===day).length,
-    done:state.attendances.filter(r=>r.concluido_em && dayOf(r.concluido_em)===day).length
-  }));
-  const max=Math.max(1,...items.flatMap(r=>[r.entries,r.done]));
-  byId('insightTrend').innerHTML=items.map(r=>{
-    const label=r.day.slice(8,10)+'/'+r.day.slice(5,7);
-    const bars=(count,type,name)=>'<div class="insight-bar-line"><div class="insight-bar-track">'
-      +'<div class="insight-bar-fill '+type+'" style="width:'+(100*count/max)+'%"></div></div>'
-      +'<strong class="insight-bar-value">'+count+'</strong></div>';
-    return '<div class="insight-trend-row"><strong class="insight-date">'+esc(label)+'</strong>'
-      +'<div class="insight-trend-bars" role="group" aria-label="'+esc(label)+': '+r.entries+
-      ' entradas e '+r.done+' conclusões">'+bars(r.entries,'entries','Entradas')
-      +bars(r.done,'done','Conclusões')+'</div></div>';
-  }).join('');
-
-  const waiting=state.attendances.filter(r=>r.status==='aguardando');
-  const active=state.attendances.filter(r=>r.status==='em_execucao');
-  const oldest=waiting.length ? Math.max(...waiting.map(r=>minutesBetween(r.criado_em,new Date())||0)):null;
-  const byService=new Map();
-  for(const r of done){const id=serviceName(r.servico_id);byService.set(id,(byService.get(id)||0)+1);}
-  const most=Math.max(0,...byService.values());
-  const popular=[...byService].filter(x=>x[1]===most).map(x=>x[0]);
-  const summary=[
-    ['Entradas e conclusões','Na data selecionada: '+arrivals.length+' entrada(s) e '+done.length+' conclusão(ões).'],
-    ['Fila neste momento',waiting.length+' aguardando · '+active.length+' em execução.'],
-    ['Maior espera atual',oldest===null?'Sem animais aguardando.':duration(oldest)+' desde a entrada do animal que aguarda há mais tempo.'],
-    ['Serviço mais concluído',popular.length?popular.join(' / ')+' ('+most+' concluído(s) na data).':'Nenhum serviço concluído nessa data.'],
-    ['Transporte informado',transportCount+' atendimento(s) com solicitação de transporte do Bolhas na data selecionada.']
-  ];
-  byId('insightNarrative').innerHTML=summary.map(([title,desc])=>
-    '<div class="insight-note"><strong>'+esc(title)+'</strong><span>'+esc(desc)+'</span></div>'
-  ).join('');
 }
 
 function photoMarkup(r,cls='pet-photo') {
@@ -510,6 +412,9 @@ function bindEvents() {
   byId('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();showLogin();notify('Sessão encerrada.','success');});
   document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>switchPage(button.dataset.page)));
   document.querySelectorAll('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>switchAdminTab(button.dataset.adminTab)));
+  document.querySelectorAll('[data-admin-group]').forEach(button=>button.addEventListener('click',()=>{
+    const tab=lastAdminTab[button.dataset.adminGroup];document.querySelector('[data-admin-tab=+tab+]')?.click();
+  }));
   byId('reportDate').addEventListener('change',renderReport);
   byId('printBtn').addEventListener('click',()=>document.dispatchEvent(new Event('bolhas:print-daily')));
   byId('serviceForm').addEventListener('submit',async e=>{

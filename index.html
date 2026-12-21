@@ -20,9 +20,10 @@
   <link rel="stylesheet" href="./tabelas-v24.css?v=240">
   <link rel="stylesheet" href="./impressao-v25.css?v=250">
   <link rel="stylesheet" href="./pacotes-v26.css?v=260">
-  <link rel="stylesheet" href="./financeiro-v27.css?v=311">
-  <link rel="stylesheet" href="./crm-v30.css?v=311">
-  <link rel="stylesheet" href="./pacotes-v31.css?v=311">
+  <link rel="stylesheet" href="./financeiro-v27.css?v=320">
+  <link rel="stylesheet" href="./crm-v30.css?v=320">
+  <link rel="stylesheet" href="./pacotes-v31.css?v=320">
+  <link rel="stylesheet" href="./gestao-v32.css?v=320">
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -48,7 +49,7 @@
       <p id="setupInfo" class="setup-info" hidden>O banco ainda não foi conectado. Configure o projeto Supabase em config.js para habilitar o acesso.</p>
       
     </form>
-    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 3.1.1</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 3.2.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
   </section>
   <div id="appShell" class="shell" hidden>
     <header class="topbar">
@@ -74,65 +75,33 @@
           <div><span class="eyebrow">GESTÃO DO NEGÓCIO</span><h1>Administração</h1><p>Controle dos cadastros e acompanhamento da operação.</p></div>
           <span class="date-label" id="adminToday"></span>
         </div>
-        <div class="subnav">
-          <button type="button" class="subnav-item active" data-admin-tab="gerencial">Visão gerencial</button>
-          <button type="button" class="subnav-item" data-admin-tab="producao">Produção &amp; Valores</button>
-          <button type="button" class="subnav-item" data-admin-tab="financeiro">Fechamento diário</button>
-          <button type="button" class="subnav-item" data-admin-tab="conferencia">Conferência de fichas</button>
-          <button type="button" class="subnav-item" data-admin-tab="crm">Clientes e pets</button>
-          <button type="button" class="subnav-item" data-admin-tab="pacotes">Gestão de pacotes</button>
-          <button type="button" class="subnav-item" data-admin-tab="cadastros">Cadastros CRM</button>
-          <button type="button" class="subnav-item" data-admin-tab="agenda-config">Disponibilidade pública</button>
-          <button type="button" class="subnav-item" data-admin-tab="servicos">Serviços e preços</button>
-          <button type="button" class="subnav-item" data-admin-tab="profissionais">Profissionais</button>
-          <button type="button" class="subnav-item" data-admin-tab="agendamentos">Calendário <span id="bookingTabCount" class="booking-tab-count" hidden>0</span></button>
-        </div>
+        <nav class="admin-hubs no-print" aria-label="Áreas administrativas">
+          <button type="button" class="admin-hub is-selected" data-admin-group="gestao" aria-pressed="true"><span class="hub-icon" aria-hidden="true">▥</span><span><strong>Visão gerencial</strong><small>Indicadores e análise</small></span><span class="hub-arrow" aria-hidden="true">›</span></button>
+          <button type="button" class="admin-hub" data-admin-group="crm" aria-pressed="false"><span class="hub-icon" aria-hidden="true">◎</span><span><strong>CRM e cadastros</strong><small>Clientes, planos e agenda</small></span><span id="groupBookingCount" class="booking-tab-count" hidden>0</span><span class="hub-arrow" aria-hidden="true">›</span></button>
+          <button type="button" class="admin-hub" data-admin-group="financeiro" aria-pressed="false"><span class="hub-icon" aria-hidden="true">$</span><span><strong>Financeiro</strong><small>Produção, conferência e fechamento</small></span><span class="hub-arrow" aria-hidden="true">›</span></button>
+        </nav>
+        <div class="admin-subgroup no-print" data-admin-subgroup="gestao"><button type="button" class="subnav-item active" data-admin-tab="gerencial" data-group="gestao" aria-current="page">Visão gerencial</button></div>
+        <nav class="admin-subgroup no-print" data-admin-subgroup="crm" aria-label="CRM e cadastros" hidden>
+          <button type="button" class="subnav-item" data-admin-tab="crm" data-group="crm">Clientes e pets</button>
+          <button type="button" class="subnav-item" data-admin-tab="pacotes" data-group="crm">Gestão de pacotes</button>
+          <button type="button" class="subnav-item" data-admin-tab="agendamentos" data-group="crm">Calendário <span id="bookingTabCount" class="booking-tab-count" hidden>0</span></button>
+          <button type="button" class="subnav-item" data-admin-tab="agenda-config" data-group="crm">Disponibilidade pública</button>
+          <button type="button" class="subnav-item" data-admin-tab="cadastros" data-group="crm">Produtos e cadastros</button>
+          <button type="button" class="subnav-item" data-admin-tab="servicos" data-group="crm">Serviços e preços</button>
+          <button type="button" class="subnav-item" data-admin-tab="profissionais" data-group="crm">Profissionais</button>
+        </nav>
+        <nav class="admin-subgroup no-print" data-admin-subgroup="financeiro" aria-label="Financeiro" hidden>
+          <button type="button" class="subnav-item" data-admin-tab="producao" data-group="financeiro">Produção e valores</button>
+          <button type="button" class="subnav-item" data-admin-tab="conferencia" data-group="financeiro">Conferência de fichas</button>
+          <button type="button" class="subnav-item" data-admin-tab="financeiro" data-group="financeiro">Fechamento diário</button>
+        </nav>
         <div id="admin-gerencial" class="admin-panel">
-          <div class="toolbar no-print"><label for="reportDate">Data de referência</label><input type="date" id="reportDate"><button class="btn btn-outline" id="printBtn" type="button">Imprimir relatório diário</button></div>
-          <div class="stat-grid">
-            <article class="stat-card"><span class="stat-label">Atendimentos concluídos</span><strong id="statCompleted">—</strong><small>No dia selecionado</small></article>
-            <article class="stat-card"><span class="stat-label">Aguardando</span><strong id="statWaiting">—</strong><small>Na fila atual</small></article>
-            <article class="stat-card"><span class="stat-label">Em execução</span><strong id="statActive">—</strong><small>Em andamento</small></article>
-            <article class="stat-card"><span class="stat-label">Tempo médio de execução</span><strong id="statDuration">—</strong><small>Dos concluídos no dia</small></article>
-          </div>
-
-          <div class="farol-legend no-print" aria-label="Legenda dos estados">
-            <span><i class="farol-dot success" aria-hidden="true"></i><strong>Verde</strong> Em execução / aprovado</span>
-            <span><i class="farol-dot warning" aria-hidden="true"></i><strong>Amarelo</strong> Aguardando / pendente</span>
-            <span><i class="farol-dot danger" aria-hidden="true"></i><strong>Vermelho</strong> Recusado / falha</span>
-            <span><i class="farol-dot neutral" aria-hidden="true"></i><strong>Cinza</strong> Concluído / sem informação</span>
-          </div>
-          <section class="insights-section" aria-labelledby="insightsTitle">
-            <div class="insights-heading"><div><span class="eyebrow">INTELIGÊNCIA OPERACIONAL</span><h2 id="insightsTitle">Insights de organização e gestão</h2></div><p>Indicadores calculados a partir dos registros disponíveis; acompanham a data selecionada.</p></div>
-            <div class="insights-stats">
-              <article class="insight-mini"><span>Entradas registradas</span><strong id="insightEntries">0</strong><small>Na data de referência</small></article>
-              <article class="insight-mini"><span>Espera média</span><strong id="insightWait">—</strong><small>Atendimentos iniciados na data</small></article>
-              <article class="insight-mini"><span>Profissionais em atividade</span><strong id="insightStaff">0</strong><small>Que iniciaram atendimentos na data</small></article>
-              <article class="insight-mini"><span>Entradas de agendamentos</span><strong id="insightAppointments">0</strong><small>Pré-cadastros recebidos na data</small></article>
-              <article class="insight-mini"><span>Transporte Bolhas solicitado</span><strong id="insightTransport">0</strong><small>Atendimentos que informaram necessidade de transporte na data</small></article>
-              <article class="insight-mini"><span>Utilizações de pacote pré-pago</span><strong id="insightPackages">0</strong><small>Entradas marcadas como uso de pacote na data</small></article>
-            </div>
-            <div class="insights-details">
-              <article class="panel insight-trend-panel">
-                <div class="panel-heading"><h2>Evolução dos últimos 7 dias</h2><p>Entradas e conclusões por dia, até a data de referência.</p></div>
-                <div class="insight-legend"><span><i class="insight-legend-dot entries"></i> Entradas</span><span><i class="insight-legend-dot done"></i> Conclusões</span></div>
-                <div id="insightTrend" class="insight-trend" aria-live="polite"></div>
-              </article>
-              <article class="panel insight-ops-panel">
-                <div class="panel-heading"><h2>Leitura da operação</h2><p>Resumo factual para organização da equipe.</p></div>
-                <div id="insightNarrative" class="insight-narrative" aria-live="polite"></div>
-              </article>
-            </div>
-          </section>
-          <div class="split">
-            <section class="panel"><div class="panel-heading"><h2>Atividades por profissional</h2><p>Atividades concluídas no dia; registros legados contam como um atendimento</p></div><div id="professionalsChart" class="bars"></div></section>
-            <section class="panel"><div class="panel-heading"><h2>Serviços mais realizados</h2><p>Quantidade concluída no dia</p></div><div id="servicesChart" class="bars"></div></section>
-          </div>
-          <div class="split">
-            <section class="panel"><div class="panel-heading"><h2>Raças mais atendidas</h2><p>Quantidade concluída por raça no dia selecionado</p></div><div id="breedsChart" class="bars"></div></section>
-            <section class="panel"><div class="panel-heading"><h2>Atendimentos por espécie</h2><p>Quantidade concluída por espécie no dia selecionado</p></div><div id="speciesChart" class="bars"></div></section>
-          </div>
+          <section id="managerDashboard" class="manager-dashboard no-print" aria-label="Painel de indicadores"></section>
+          <details class="manager-daily panel">
+            <summary>Relatório diário e impressão</summary>
+            <div class="toolbar no-print"><label for="reportDate">Data de referência</label><input type="date" id="reportDate"><button class="btn btn-outline" id="printBtn" type="button">Imprimir relatório diário</button></div>
           <section class="panel"><div class="panel-heading"><h2>Relatório diário</h2><p>Atendimentos do dia, incluindo pendentes, com duração e responsável.</p></div><div class="table-scroll"><table><thead><tr><th>Animal</th><th>Espécie</th><th>Raça</th><th>Pacote pré-pago</th><th>Transporte</th><th>Serviço</th><th>Adicionais</th><th>Manejo</th><th>Profissional</th><th>Entrada</th><th>Início</th><th>Fim</th><th>Espera</th><th>Execução</th><th>Status</th></tr></thead><tbody id="reportTable"></tbody></table></div></section>
+          </details>
         </div>
         <div id="admin-producao" class="admin-panel" hidden>
           <section class="prod-heading">
@@ -462,26 +431,27 @@
         <div class="page-heading no-print"><div><span class="eyebrow">PAINEL OPERACIONAL</span><h1>Visão do telão</h1><p>Exibição contínua das filas de atendimento.</p></div><button id="fullscreenBtn" type="button" class="btn btn-outline">Tela cheia</button></div>
         <div class="tv-header"><div class="brand"><img class="brand-logo" src="./assets/logo.webp" alt="Logo Bolhas & Latidos" onerror="this.hidden=true"><span class="brand-fallback">Bolhas <em>&</em> Latidos</span></div><div class="tv-now" id="tvClock"></div></div>
         <div class="tv-grid" id="tvGrid" data-density="single"><div class="tv-column farol-warning"><h2>Aguardando <span id="tvWaitingCount">0</span></h2><div id="tvWaiting" class="tv-list"></div></div><div class="tv-column farol-success"><h2>Em execução <span id="tvActiveCount">0</span></h2><div id="tvActive" class="tv-list"></div></div></div>
-        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 3.1.1</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 3.2.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
       </section>
     </main>
-    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 3.1.1</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
+    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 3.2.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
   </div>
   <section id="bookingPrintSheet" hidden aria-label="Ficha de programação para impressão"></section>
   <section id="dailyPrintSheet" hidden aria-label="Relatório diário tabular para impressão"></section>
   <section id="auditPrintSheet" hidden aria-label="Conferência de fichas tabular para impressão"></section>
   <section id="financePrintSheet" hidden aria-label="Mapa de fechamento diário financeiro para impressão"></section>
-  <script src="./config.js?v=311"></script>
-  <script type="module" src="./app.js?v=311"></script>
-  <script type="module" src="./etapas-v23.js?v=311"></script>
-  <script type="module" src="./producao-admin.js?v=311"></script>
-  <script type="module" src="./comercial-admin.js?v=311"></script>
-  <script type="module" src="./tabelas-v24.js?v=311"></script>
-  <script type="module" src="./agendamento-admin.js?v=311"></script>
-  <script type="module" src="./programacao-entrada.js?v=311"></script>
-  <script type="module" src="./impressao-v25.js?v=311"></script>
-  <script type="module" src="./financeiro-v27.js?v=311"></script>
-  <script type="module" src="./crm-integracao.js?v=311"></script>
-  <script type="module" src="./pacotes-v31.js?v=311"></script>
+  <script src="./config.js?v=320"></script>
+  <script type="module" src="./app.js?v=320"></script>
+  <script type="module" src="./etapas-v23.js?v=320"></script>
+  <script type="module" src="./producao-admin.js?v=320"></script>
+  <script type="module" src="./comercial-admin.js?v=320"></script>
+  <script type="module" src="./tabelas-v24.js?v=320"></script>
+  <script type="module" src="./agendamento-admin.js?v=320"></script>
+  <script type="module" src="./programacao-entrada.js?v=320"></script>
+  <script type="module" src="./impressao-v25.js?v=320"></script>
+  <script type="module" src="./financeiro-v27.js?v=320"></script>
+  <script type="module" src="./crm-integracao.js?v=320"></script>
+  <script type="module" src="./pacotes-v31.js?v=320"></script>
+  <script type="module" src="./gestao-v32.js?v=320"></script>
 </body>
 </html>
