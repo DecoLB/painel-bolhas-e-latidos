@@ -1,3 +1,7 @@
+# V3.1.0 — Gestão de pacotes (21/12/2026)
+
+Contratos, ciclos, reserva na aprovação, baixa na entrada, estornos, consumo por cliente e serviço, cobrança prevista e conferência no SimplesVet, exportações e importação CSV. Consulte [guia de operação e premissas](docs/V3.1-GESTAO-PACOTES.md).
+
 # V3.0.0 — Fundação CRM (21/12/2026)
 
 Evolução da V2.7.0 com central de disponibilidade pública e novos cadastros CRM. Migração 038 no projeto Supabase existente, Edge Function `solicitar-agendamento` atualizada (mantém compatibilidade de leitura com clientes antigos). Novas guias: Clientes e pets, Cadastros CRM, Disponibilidade pública. Regras de Natal preservadas: 23/12 disponível; 24/12 até 11h, no máximo 20 pedidos. Depois de 24/12 a agenda permanece fechada até o administrador liberar novas datas ou configurar a semana. Nenhum estoque, envio WhatsApp, saldo de pacotes ou retenção permanente automática foi introduzido. O histórico operacional de sete dias permanece inalterado.

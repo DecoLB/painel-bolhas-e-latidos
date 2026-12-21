@@ -1,3 +1,4 @@
+import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=310';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 
 const config = window.BOLHAS_CONFIG || {};
@@ -585,7 +586,8 @@ function bindEvents() {
       pelagem=byId('entryPelagem').value;
     const adicionais=chosenAdditions();
     const pacoteValue=byId('entryPackagePrepaid').value;
-    const pacote_pre_pago=pacoteValue==='sim';
+    let crm=packageSelection(byId('p31EntryChoice'));
+    let pacote_pre_pago=!!crm.ciclo||pacoteValue==='sim';
     const horario_agendado=agendado?byId('scheduledTime').value:null;
     if(!animal_nome||!servico_id||!byId('isScheduled').value||(agendado&&!horario_agendado)||
       !['cachorro','gato'].includes(especie)||!state.breeds.some(b=>b.especie===especie&&b.nome===raca)||
@@ -597,6 +599,10 @@ function bindEvents() {
     let foto_path=null,registroCriado=false;
     setLoading(true);
     try {
+      if(tutor && byId('p31EntryChoice').hidden){
+        const selected=await choosePackage(supabase,{tutor,pet:animal_nome,service:servico_id,day:today()},'Vincular serviço à entrada');
+        if(!selected)return;crm=selected;pacote_pre_pago=!!crm.ciclo||pacoteValue==='sim';
+      }
       if(state.photo) {
         foto_path=today()+'/'+crypto.randomUUID()+'.jpg';
         const {error}=await supabase.storage.from('fotos-atendimentos').upload(foto_path,state.photo,{contentType:'image/jpeg',upsert:false});
@@ -604,7 +610,7 @@ function bindEvents() {
       }
       const {data:novo,error}=await supabase.from('atendimentos').insert({
         animal_nome,tutor:tutor||null,especie,raca,servico_id,agendado,horario_agendado,
-        manejo,porte,pelagem,adicionais,pacote_pre_pago,
+        manejo,porte,pelagem,adicionais,pacote_pre_pago,crm_pet_id:crm.pet,crm_ciclo_pacote_id:crm.ciclo,
         observacao:byId('entryObs').value.trim()||null,foto_path
       }).select('id').single();
       if(error)throw error;
@@ -719,4 +725,5 @@ async function start() {
 start().catch(err=>notify('Erro ao iniciar o painel: '+err.message,'error'));
 
 // Compartilhamento interno do cliente autenticado com o calendário administrativo.
+mountEntryPackage({db:supabase,notify,today});
 export {supabase, state, notify, esc, today, refresh};

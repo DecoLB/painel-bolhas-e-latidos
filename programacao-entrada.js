@@ -1,5 +1,6 @@
-import {supabase,state,notify,esc,today,refresh} from './app.js?v=300';
+import {supabase,state,notify,esc,today,refresh} from './app.js?v=310';
 
+import {choosePackage} from './pacotes-v31-core.js?v=310';
 const byId=id=>document.getElementById(id);
 const plusDays=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const pretty=iso=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
@@ -13,7 +14,7 @@ const additionalNames=ids=>(ids||[]).map(id=>state.additionalCatalog.find(x=>x.i
 const packageOptions='<option value="">Selecione</option><option value="sim">Sim</option><option value="nao">Não</option>';
 const packageLabel=a=>a?.pacote_pre_pago===true?'Sim':a?.pacote_pre_pago===false?'Não':'Não informado';
 const manejoOptions='<option value="">Selecione o manejo</option><option value="nao_se_aplica">Não se aplica</option><option value="ansioso">Pet Ansioso</option><option value="agressivo">Pet Agressivo</option><option value="idoso">Pet Idoso</option>';
-let bookings=[],busy=false,refreshing=false;
+let bookings=[],reservas=new Map(),busy=false,refreshing=false;
 const preSelections=new Map();
 function plannedRows(r){
  const service=serviceName(r.servico_id);
@@ -56,8 +57,8 @@ async function loadBookings(){
   refreshing=true;
   const day=datePicker();
   try{
-    const {data,error}=await supabase.rpc('listar_programacao_entrada_v3',{p_data:day});
-    if(error)throw error;
+    const [{data,error},reserve]=await Promise.all([supabase.rpc('listar_programacao_entrada_v3',{p_data:day}),supabase.rpc('p31_reservas',{p_data:day})]);
+    if(error)throw error;if(reserve.error)throw reserve.error;reservas=new Map((reserve.data||[]).map(r=>[r.agendamento_id,r]));
     if(byId('programacaoEntradaData').value!==day)return;
     bookings=data||[];
     render(day);
@@ -85,13 +86,13 @@ function render(day=datePicker()){
     const tone=r.status==='recusado'?'danger':'success';
     const statusText=r.status==='programado'?'Aprovado · Pré-cadastrado':r.status==='entrada_realizada'?'Entrada confirmada':'Recusado';
     badge='<span class="tag farol-tag status-'+tone+'"><span class="farol-dot" aria-hidden="true"></span>'+statusText+'</span>';
-    let footer='';
+    let footer='';const reserved=reservas.get(r.solicitacao_id);
     if(r.status==='programado' && current){
       footer='<div class="preentrada-actions">'
         +'<label class="preentrada-manejo-label">Manejo especial (somente informativo)'
         +'<select data-checkin-manejo="'+esc(r.programacao_id)+'" required>'+manejoOptions+'</select></label>'
         +'<label class="preentrada-manejo-label">Utilizou pacote pré-pago? (obrigatório)'
-        +'<select data-checkin-pacote="'+esc(r.programacao_id)+'" required>'+packageOptions+'</select></label>'+
+        +'<select data-checkin-pacote="'+esc(r.programacao_id)+'" required'+(reserved?' disabled':'')+'>'+(reserved?'<option value="sim" selected>Sim — sessão reservada</option>':packageOptions)+'</select></label>'+
         plannedRows(r)+
         '<button type="button" class="btn btn-primary" data-checkin="'+esc(r.programacao_id)+'">✓ Dar entrada</button>'+
         '<button type="button" class="btn btn-danger" data-open-reject="'+esc(r.programacao_id)+'">Recusar atendimento</button>'+
@@ -128,7 +129,7 @@ function render(day=datePicker()){
       '<div class="preentrada-detail"><b>Pelagem:</b> '+esc(r.pelagem||'Não informada')+'</div>'+
       '<div class="preentrada-detail"><b>Adicionais:</b> '+esc(additionalNames(r.adicionais))+'</div>'+
       '<div class="preentrada-detail"><b>Data:</b> '+esc(pretty(day))+'</div>'+
-      '<div class="preentrada-detail"><b>Endereço:</b> '+esc(addressOf(r))+'</div>'+footer+'</article>';
+      '<div class="preentrada-detail"><b>Endereço:</b> '+esc(addressOf(r))+'</div>'+(reserved?'<div class="p31-reserved">Sessão reservada: '+esc(reserved.pacote)+'</div>':'')+footer+'</article>';
   }).join('');
 }
 async function checkin(id){
@@ -144,8 +145,10 @@ async function checkin(id){
   if(!confirm('Confirmar a chegada de '+r.pet_nome+' e enviar para a fila de espera?'))return;
   busy=true;
   try{
-    const {data:registroId,error}=await supabase.rpc('registrar_entrada_programada_v4',{
-      p_programacao_id:id,p_manejo:manejo,p_pacote_pre_pago:pacoteValue==='sim'
+    const choice=reservas.has(r.solicitacao_id)?{pet:null,ciclo:null}:await choosePackage(supabase,{booking:r.solicitacao_id},'Vincular serviço à entrada');
+    if(!choice)return;
+    const {data:registroId,error}=await supabase.rpc('p31_checkin',{
+      p_programacao:id,p_manejo:manejo,p_legado:pacoteValue==='sim',p_pet:choice.pet,p_ciclo:choice.ciclo
     });
     if(error)throw error;
     // A entrada é definitiva; eventual falha no planejamento não apaga o registro.

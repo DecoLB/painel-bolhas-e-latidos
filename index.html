@@ -20,8 +20,9 @@
   <link rel="stylesheet" href="./tabelas-v24.css?v=240">
   <link rel="stylesheet" href="./impressao-v25.css?v=250">
   <link rel="stylesheet" href="./pacotes-v26.css?v=260">
-  <link rel="stylesheet" href="./financeiro-v27.css?v=300">
-  <link rel="stylesheet" href="./crm-v30.css?v=300">
+  <link rel="stylesheet" href="./financeiro-v27.css?v=310">
+  <link rel="stylesheet" href="./crm-v30.css?v=310">
+  <link rel="stylesheet" href="./pacotes-v31.css?v=310">
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -47,7 +48,7 @@
       <p id="setupInfo" class="setup-info" hidden>O banco ainda não foi conectado. Configure o projeto Supabase em config.js para habilitar o acesso.</p>
       
     </form>
-    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 3.0.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 3.1.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
   </section>
   <div id="appShell" class="shell" hidden>
     <header class="topbar">
@@ -79,6 +80,7 @@
           <button type="button" class="subnav-item" data-admin-tab="financeiro">Fechamento diário</button>
           <button type="button" class="subnav-item" data-admin-tab="conferencia">Conferência de fichas</button>
           <button type="button" class="subnav-item" data-admin-tab="crm">Clientes e pets</button>
+          <button type="button" class="subnav-item" data-admin-tab="pacotes">Gestão de pacotes</button>
           <button type="button" class="subnav-item" data-admin-tab="cadastros">Cadastros CRM</button>
           <button type="button" class="subnav-item" data-admin-tab="agenda-config">Disponibilidade pública</button>
           <button type="button" class="subnav-item" data-admin-tab="servicos">Serviços e preços</button>
@@ -256,6 +258,7 @@
           </section>
         </div>
         <div id="admin-crm" class="admin-panel" hidden></div>
+        <div id="admin-pacotes" class="admin-panel" hidden></div>
         <div id="admin-cadastros" class="admin-panel" hidden></div>
         <div id="admin-agenda-config" class="admin-panel" hidden></div>
         <div id="admin-servicos" class="admin-panel" hidden>
@@ -430,6 +433,7 @@
               <p>Opcional. O executor real será confirmado por atividade ao finalizar. Um profissional pode assumir várias atividades.</p>
               <div id="entryEtapasPrevistas"></div>
             </section>
+            <fieldset class="p31-link"><legend>Cliente CRM e pacote</legend><button type="button" class="btn btn-outline" id="p31EntryFind">Consultar tutor e pet</button><small id="p31EntryHint">Informe os nomes cadastrados e serviço. Vincule o pacote para baixar uma sessão na entrada.</small><select id="p31EntryChoice" aria-label="Vínculo de pacote" hidden></select></fieldset>
             <div class="field"><label for="entryPackagePrepaid">Este atendimento utiliza pacote pré-pago? <b>*</b></label>
               <select id="entryPackagePrepaid" required><option value="">Selecione</option><option value="sim">Sim</option><option value="nao">Não</option></select>
               <small>Somente informativo: identifica a utilização de serviço já pago antecipadamente. Não altera o valor de referência do serviço.</small>
@@ -454,25 +458,26 @@
         <div class="page-heading no-print"><div><span class="eyebrow">PAINEL OPERACIONAL</span><h1>Visão do telão</h1><p>Exibição contínua das filas de atendimento.</p></div><button id="fullscreenBtn" type="button" class="btn btn-outline">Tela cheia</button></div>
         <div class="tv-header"><div class="brand"><img class="brand-logo" src="./assets/logo.webp" alt="Logo Bolhas & Latidos" onerror="this.hidden=true"><span class="brand-fallback">Bolhas <em>&</em> Latidos</span></div><div class="tv-now" id="tvClock"></div></div>
         <div class="tv-grid" id="tvGrid" data-density="single"><div class="tv-column farol-warning"><h2>Aguardando <span id="tvWaitingCount">0</span></h2><div id="tvWaiting" class="tv-list"></div></div><div class="tv-column farol-success"><h2>Em execução <span id="tvActiveCount">0</span></h2><div id="tvActive" class="tv-list"></div></div></div>
-        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 3.0.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 3.1.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
       </section>
     </main>
-    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 3.0.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
+    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 3.1.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
   </div>
   <section id="bookingPrintSheet" hidden aria-label="Ficha de programação para impressão"></section>
   <section id="dailyPrintSheet" hidden aria-label="Relatório diário tabular para impressão"></section>
   <section id="auditPrintSheet" hidden aria-label="Conferência de fichas tabular para impressão"></section>
   <section id="financePrintSheet" hidden aria-label="Mapa de fechamento diário financeiro para impressão"></section>
-  <script src="./config.js?v=300"></script>
-  <script type="module" src="./app.js?v=300"></script>
-  <script type="module" src="./etapas-v23.js?v=300"></script>
-  <script type="module" src="./producao-admin.js?v=300"></script>
-  <script type="module" src="./comercial-admin.js?v=300"></script>
-  <script type="module" src="./tabelas-v24.js?v=300"></script>
-  <script type="module" src="./agendamento-admin.js?v=300"></script>
-  <script type="module" src="./programacao-entrada.js?v=300"></script>
-  <script type="module" src="./impressao-v25.js?v=300"></script>
-  <script type="module" src="./financeiro-v27.js?v=300"></script>
-  <script type="module" src="./crm-integracao.js?v=300"></script>
+  <script src="./config.js?v=310"></script>
+  <script type="module" src="./app.js?v=310"></script>
+  <script type="module" src="./etapas-v23.js?v=310"></script>
+  <script type="module" src="./producao-admin.js?v=310"></script>
+  <script type="module" src="./comercial-admin.js?v=310"></script>
+  <script type="module" src="./tabelas-v24.js?v=310"></script>
+  <script type="module" src="./agendamento-admin.js?v=310"></script>
+  <script type="module" src="./programacao-entrada.js?v=310"></script>
+  <script type="module" src="./impressao-v25.js?v=310"></script>
+  <script type="module" src="./financeiro-v27.js?v=310"></script>
+  <script type="module" src="./crm-integracao.js?v=310"></script>
+  <script type="module" src="./pacotes-v31.js?v=310"></script>
 </body>
 </html>

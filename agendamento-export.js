@@ -63,7 +63,7 @@ function wrap(value,max){
   }
   return result.length?result:[''];
 }
-export function makePdf(headers,rows,summary,widths){
+export function makePdf(headers,rows,summary,widths,title="Agenda e logística de transporte"){
   const W=842,H=595,M=24,B=32,FS=9,LINE=11;
   const tw=widths.reduce((a,b)=>a+b,0);
   const objects=[null,'<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>'];
@@ -87,7 +87,7 @@ export function makePdf(headers,rows,summary,widths){
     const id=objects.length;objects.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
     const pid=objects.length;objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+id+' 0 R >>');pages.push(pid);
   }
-  const start=()=>{pg++;stream='';txt('BOLHAS & LATIDOS | Agenda e logística de transporte',M,18,14,true,'0.09 0.36 0.38');
+  const start=()=>{pg++;stream='';txt('BOLHAS & LATIDOS | '+title,M,18,14,true,'0.09 0.36 0.38');
     const lines=wrap(summary,Math.floor(tw/(8*.6)));lines.forEach((s,i)=>txt(s,M,40+i*10,8));y=48+lines.length*10;
     const h=cells(headers);draw(h,rowHeight(h),true);
   };

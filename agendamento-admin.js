@@ -1,4 +1,5 @@
-import {supabase,state,notify,esc,today} from './app.js?v=300';
+import {supabase,state,notify,esc,today} from './app.js?v=310';
+import {choosePackage} from './pacotes-v31-core.js?v=310';
 import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=1';
 
 let solicitacoes=[], programados=new Map(), selectedDate=null, loading=false, channel=null,lastBookingLoadOk=false;
@@ -140,7 +141,7 @@ function card(r,pending){
     +'<div class="booking-card-meta"><b>Transporte:</b> '+esc(transportLabel(r))+'</div>'
     +'<div class="booking-card-meta"><b>Serviço:</b> '+esc(serviceName(r.servico_id))+' · <b>Pelagem:</b> '+esc(r.pelagem||'Não informada')+'</div>'
     +'<div class="booking-card-meta"><b>Adicionais:</b> '+esc(extrasNames(r.adicionais))+'</div>'
-    +'<div class="booking-card-meta"><b>Endereço:</b> '+esc(addressOf(r))+'</div>'+actions+'<button type="button" class="btn btn-outline" data-crm-booking="'+esc(r.id)+'">'+(r.crm_pet_id?'Revisar vínculo CRM':'Vincular ao CRM')+'</button></article>';
+    +'<div class="booking-card-meta"><b>Endereço:</b> '+esc(addressOf(r))+'</div>'+(r.crm_ciclo_pacote_id?'<div class="p31-reserved">Pacote vinculado ao agendamento</div>':'')+actions+'<button type="button" class="btn btn-outline" data-crm-booking="'+esc(r.id)+'">'+(r.crm_pet_id?'Revisar vínculo CRM':'Vincular ao CRM')+'</button></article>';
 }
 async function decide(id,decision){
   if(!allowed()||loading)return;
@@ -149,11 +150,15 @@ async function decide(id,decision){
   if(decision==='reject' && !window.confirm(
     'Recusar e excluir definitivamente a solicitação de '+r.pet_nome+'? Essa ação não pode ser desfeita.'
   ))return;
-  const fn=decision==='approve'?'aprovar_solicitacao_agendamento':'recusar_solicitacao_agendamento';
-  const {error}=await supabase.rpc(fn,{p_id:id});
+  let choice={pet:null,ciclo:null};
+  if(decision==='approve'){
+    try{choice=await choosePackage(supabase,{booking:id},'Vincular pacote antes da aprovação');if(!choice)return;}catch(e){return notify('Consulta CRM: '+e.message,'error');}
+  }
+  const fn=decision==='approve'?'p31_aprovar':'recusar_solicitacao_agendamento';
+  const {error}=await supabase.rpc(fn,decision==='approve'?{p_id:id,p_pet:choice.pet,p_ciclo:choice.ciclo}:{p_id:id});
   if(error){notify('Não foi possível processar: '+error.message,'error');await loadBookings();return;}
   notify(decision==='approve'
-    ? 'Solicitação aprovada e adicionada à programação (pré-cadastro).'
+    ? (choice.ciclo?'Solicitação aprovada, sessão reservada.':'Solicitação aprovada e adicionada à programação (pré-cadastro).')
     : 'Solicitação recusada e excluída da base.','success');
   await loadBookings();
 }
