@@ -39,16 +39,17 @@
 - [ ] Foto exibida apenas com sessão autenticada; fallback quando foto ausente.
 - [ ] Logo original aparece no login, cabeçalho e telão.
 
-## Retenção de dados
-- [ ] Agendamento funciona sem navegador ligado.
-- [ ] Após a virada diária, somente sete dias do calendário de Brasília ficam ativos para concluídos.
-- [ ] Fotos privadas são excluídas no Storage antes de remover seus atendimentos.
-- [ ] Registros ainda em execução ou espera são preservados como exceção.
-- [ ] Logs da função e cron monitorados; falha não causa exclusão parcial silenciosa.
-- [ ] Dados em backups possuem política de retenção do provedor verificada.
+## Preservação de dados (V3.1.1)
+
+- [ ] Jobs de limpeza desativados; comando antigo inofensivo.
+- [ ] Endpoint legado e data de corte incapazes de excluir registros.
+- [ ] Agendamentos, programações, atendimentos, fotos e histórico financeiro preservados sem limite de sete dias.
+- [ ] Recusa na aprovação preserva solicitação, data/autor e libera vaga.
+- [ ] Consulta por período anterior e exportações funcionam.
+- [ ] Acompanhar capacidade de banco, storage e política de backup.
 
 ## Pendências conhecidas
 - Confirmar se o telão e as telas operacionais serão abertos em aparelhos distintos.
 - Confirmar desenho definitivo para identificação de espécie e lote.
-- Confirmar se haverá indicadores consolidados preservados após sete dias.
+- Validar a consulta de indicadores históricos por período, sem exclusão automática.
 - Criar uma experiência de edição de cadastros além da inclusão e ativação/desativação, se necessário.

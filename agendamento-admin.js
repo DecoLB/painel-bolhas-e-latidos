@@ -1,5 +1,5 @@
-import {supabase,state,notify,esc,today} from './app.js?v=310';
-import {choosePackage} from './pacotes-v31-core.js?v=310';
+import {supabase,state,notify,esc,today,fetchAllRows} from './app.js?v=311';
+import {choosePackage} from './pacotes-v31-core.js?v=311';
 import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=1';
 
 let solicitacoes=[], programados=new Map(), selectedDate=null, loading=false, channel=null,lastBookingLoadOk=false;
@@ -22,7 +22,7 @@ const allowed=()=>state.role==='admin';
 const ranges=()=>({start:plusDays(today(),1),end:plusDays(today(),30),current:today()});
 const isVisible=()=>!byId('admin-agendamentos').hidden && !byId('page-admin').hidden;
 const bookingUrl=()=>new URL('./agendamento.html',window.location.href).href;
-const statusLabels={programado:'Aguardando entrada',entrada_realizada:'Entrada realizada',recusado:'Recusado na entrada'};
+const statusLabels={recusado_administracao:'Recusado na aprovação',programado:'Aguardando entrada',entrada_realizada:'Entrada realizada',recusado:'Recusado na entrada'};
 const reasonLabels={tutor_cancelou:'Tutor cancelou',nao_compareceu:'Não compareceu',coleta_nao_realizada:'Coleta não realizada',outro:'Outro'};
 const sizeLabels={pequeno:'Pequeno',medio:'Médio',grande:'Grande'};
 const speciesLabel=r=>r.especie==='gato'?'Gato':r.especie==='cachorro'?'Cachorro':'Não informada';
@@ -38,8 +38,8 @@ const addressOf=r=>{
 
 function initPrintDate(){
   const select=byId('printBookingDate'),{current,end}=ranges();
-  select.min=current;select.max=end;
-  if(!select.value || select.value<current || select.value>end)select.value=current;
+  select.removeAttribute('min');select.max=end;
+  if(!select.value || select.value>end)select.value=current;
 }
 async function loadBookings(){
   if(!allowed()||!supabase||loading)return;
@@ -47,12 +47,13 @@ async function loadBookings(){
   try {
     initPrintDate();
     const {current,start,end}=ranges();
+    const historicalStart=[current,byId('exportBookingFrom').value,byId('printBookingDate').value].filter(Boolean).sort()[0];
     const [reqs,schedule,agenda]=await Promise.all([
-      supabase.from('solicitacoes_agendamento').select('*')
-        .gte('data_desejada',current).lte('data_desejada',end)
-        .order('data_desejada',{ascending:true}).order('tutor_nome',{ascending:true}).limit(1000),
-      supabase.from('programacao').select('*')
-        .gte('data_programada',current).lte('data_programada',end).limit(1000),
+      fetchAllRows(()=>supabase.from('solicitacoes_agendamento').select('*')
+        .gte('data_desejada',historicalStart).lte('data_desejada',end)
+        .order('data_desejada',{ascending:true}).order('tutor_nome',{ascending:true}).order('id')),
+      fetchAllRows(()=>supabase.from('programacao').select('*')
+        .gte('data_programada',historicalStart).lte('data_programada',end).order('data_programada').order('id')),
       supabase.rpc('crm_disponibilidade',{p_inicio:current,p_fim:end})
     ]);
     if(reqs.error)throw reqs.error;
@@ -70,8 +71,9 @@ async function loadBookings(){
 function render(){
   if(!allowed())return;
   const {start,current}=ranges();
-  const pending=solicitacoes.filter(r=>r.status==='pendente').sort(porDataETutor);
-  const approved=solicitacoes.filter(r=>r.status==='aprovado' && programados.has(r.id)).sort(porDataETutor);
+  const upcoming=solicitacoes.filter(r=>r.data_desejada>=current);
+  const pending=upcoming.filter(r=>r.status==='pendente').sort(porDataETutor);
+  const approved=upcoming.filter(r=>r.status==='aprovado' && programados.has(r.id)).sort(porDataETutor);
   byId('bookingPendingCount').textContent=pending.length;
   byId('bookingApprovedCount').textContent=approved.length;
   const tab=byId('bookingTabCount');tab.hidden=pending.length===0;tab.textContent=pending.length;
@@ -93,7 +95,7 @@ function render(){
   }
   byId('bookingCalendar').innerHTML=grid;
   const exceptions=byId('bookingSundayExceptions');
-  const blocked=solicitacoes.filter(r=>diaRegra(r.data_desejada)?.aberto===false);
+  const blocked=upcoming.filter(r=>r.status!=='recusado'&&diaRegra(r.data_desejada)?.aberto===false);
   exceptions.hidden=!blocked.length;
   exceptions.textContent=blocked.length?'Existem '+blocked.length+' pedidos em datas atualmente fechadas. Os pedidos anteriores permanecem no calendário para análise.':'';
   byId('bookingSelectedFilter').textContent=selectedDate
@@ -107,6 +109,9 @@ function render(){
   byId('bookingApprovedList').innerHTML=scopedApproved.length
     ? scopedApproved.map(r=>card(r,false)).join('')
     : '<div class="booking-empty">Nenhum atendimento aprovado neste período.</div>';
+  const rejected=upcoming.filter(r=>r.status==='recusado'&&(!selectedDate||r.data_desejada===selectedDate)).sort(porDataETutor);
+  byId('bookingRejectedCount').textContent=rejected.length;
+  byId('bookingRejectedList').innerHTML=rejected.length?rejected.map(r=>card(r,false)).join(''):'<div class="booking-empty">Nenhuma solicitação recusada no período.</div>';
   updateExportSummary();
 }
 function contactHtml(r){
@@ -120,14 +125,15 @@ function contactHtml(r){
 }
 function card(r,pending){
   const prog=programados.get(r.id);
-  const status=prog?.status||'programado';
-  const stateLabel=pending?'Aguardando análise':status==='recusado'?'Recusado':status==='entrada_realizada'?'Entrada registrada':'Aprovado';
-  const badgeColor=pending?'warning':status==='recusado'?'danger':'success';
+  const status=r.status==='recusado'?'recusado_administracao':prog?.status||'programado';
+  const stateLabel=pending?'Aguardando análise':status==='recusado_administracao'?'Recusado na aprovação':status==='recusado'?'Recusado':status==='entrada_realizada'?'Entrada registrada':'Aprovado';
+  const badgeColor=pending?'warning':['recusado','recusado_administracao'].includes(status)?'danger':'success';
   const badge=(label)=>'<span class="tag farol-tag status-'+badgeColor+'"><span class="farol-dot" aria-hidden="true"></span>'+esc(label)+'</span>';
   const actions=pending
     ? '<div class="booking-actions"><button type="button" class="btn btn-primary" data-approve-booking="'+esc(r.id)+'">✓ Aprovar</button>'
       +'<button type="button" class="btn btn-danger" data-reject-booking="'+esc(r.id)+'">✕ Recusar</button></div>'
     : '<div class="booking-status-foot">'+badge(statusLabels[status]||'Programado')
+      +(status==='recusado_administracao'?'<small>Recusado em: '+esc(dataSolicitacao(r.recusado_em))+'</small>':'')
       +(status==='recusado'?'<small>Justificativa: '+esc(reasonLabels[prog.motivo_recusa]||'')+
         (prog.justificativa_outro?' · '+esc(prog.justificativa_outro):'')+'</small>':'')+'</div>';
   return '<article class="booking-card farol-card farol-'+badgeColor+'">'
@@ -148,7 +154,7 @@ async function decide(id,decision){
   const r=solicitacoes.find(x=>x.id===id && x.status==='pendente');
   if(!r)return notify('Essa solicitação já foi analisada ou não está disponível.','error');
   if(decision==='reject' && !window.confirm(
-    'Recusar e excluir definitivamente a solicitação de '+r.pet_nome+'? Essa ação não pode ser desfeita.'
+    'Recusar a solicitação de '+r.pet_nome+'? O pedido será mantido no histórico e a vaga liberada.'
   ))return;
   let choice={pet:null,ciclo:null};
   if(decision==='approve'){
@@ -159,14 +165,14 @@ async function decide(id,decision){
   if(error){notify('Não foi possível processar: '+error.message,'error');await loadBookings();return;}
   notify(decision==='approve'
     ? (choice.ciclo?'Solicitação aprovada, sessão reservada.':'Solicitação aprovada e adicionada à programação (pré-cadastro).')
-    : 'Solicitação recusada e excluída da base.','success');
+    : 'Solicitação recusada e mantida no histórico.','success');
   await loadBookings();
 }
 function printSchedule(){
   if(!allowed())return;
   initPrintDate();
   const date=byId('printBookingDate').value;
-  if(date<today() || date>plusDays(today(),30))return notify('Selecione uma data válida para impressão.','error');
+  if(!date || date>plusDays(today(),30))return notify('Selecione uma data válida para impressão.','error');
   const list=solicitacoes.filter(r=>r.data_desejada===date && r.status==='aprovado' && programados.has(r.id)).sort(porDataETutor);
   const counters={programado:0,entrada_realizada:0,recusado:0};
   for(const r of list){const status=programados.get(r.id).status;if(status in counters)counters[status]++;}
@@ -198,7 +204,7 @@ function printSchedule(){
     +'<table class="booking-print-table"><thead><tr><th>#</th><th>Pet / Tutor</th>'
     +'<th>Porte</th><th>Serviço</th><th>Transporte</th><th>Endereço</th><th>Situação</th></tr></thead>'
     +'<tbody>'+(rows||'<tr><td colspan="7">Nenhum agendamento aprovado nesta data.</td></tr>')+'</tbody></table>'
-    +'<footer class="booking-print-footer">Versão 2.7.0 · Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA · Relatório de programação · Impresso em '
+    +'<footer class="booking-print-footer">Versão 3.1.1 · Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA · Relatório de programação · Impresso em '
     +esc(new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date()))
     +'</footer>';
   sheet.hidden=false;
@@ -260,15 +266,15 @@ const dateBr=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const telOf=r=>/^[1-9][0-9]{9,10}$/.test(r.telefone_tutor||'')?'('+r.telefone_tutor.slice(0,2)+') '+r.telefone_tutor.slice(2,-4)+'-'+r.telefone_tutor.slice(-4):'Não informado';
 const waOf=r=>r.whatsapp_autorizado===true?'Autorizado':r.whatsapp_autorizado===false?'Não autorizado':'Não informado';
-const bookingState=r=>r.status==='pendente'?'pendente':(programados.get(r.id)?.status||'programado');
+const bookingState=r=>r.status==='recusado'?'recusado_administracao':r.status==='pendente'?'pendente':(programados.get(r.id)?.status||'programado');
 const bookingStateLabel=r=>bookingState(r)==='pendente'?'Pendente de aprovação':bookingState(r)==='programado'?'Aprovado / aguardando entrada':statusLabels[bookingState(r)]||'Aprovado';
-const reasonOf=r=>{const p=programados.get(r.id);return p?.status==='recusado'?[reasonLabels[p.motivo_recusa]||'',p.justificativa_outro||''].filter(Boolean).join(' · '):'';};
+const reasonOf=r=>{if(r.status==='recusado')return 'Recusado na aprovação em '+dataSolicitacao(r.recusado_em);const p=programados.get(r.id);return p?.status==='recusado'?[reasonLabels[p.motivo_recusa]||'',p.justificativa_outro||''].filter(Boolean).join(' · '):'';};
 const exportTransport=r=>r.transporte_bolhas===true?'Bolhas & Latidos':r.transporte_bolhas===false?'Por conta do tutor':'Não informado';
 function initExportDates(){
   const {current,end}=ranges();
   for(const [id,fallback] of [['exportBookingFrom',current],['exportBookingTo',end]]){
-    const el=byId(id);el.min=current;el.max=end;
-    if(!el.value||el.value<current||el.value>end)el.value=fallback;
+    const el=byId(id);el.removeAttribute('min');el.max=end;
+    if(!el.value||el.value>end)el.value=fallback;
   }
 }
 function resetExportFilters(){
@@ -284,7 +290,7 @@ function filteredExport(){
   const status=byId('exportBookingStatus').value,transport=byId('exportBookingTransport').value;
   const raw=byId('exportBookingSearch').value,query=norm(raw),digits=raw.replace(/\D/g,'');
   const sort=byId('exportBookingSort').value;
-  const valid=!!from&&!!to&&from<=to&&from>=ranges().current&&to<=ranges().end;
+  const valid=!!from&&!!to&&from<=to&&to<=ranges().end;
   const list=!valid?[]:solicitacoes.filter(r=>
     r.data_desejada>=from&&r.data_desejada<=to&&
     (status==='todos'||(status==='aprovados'?r.status==='aprovado':bookingState(r)===status))&&
@@ -323,7 +329,7 @@ async function exportBookings(kind){
     notify('Relatório exportado com '+f.list.length+' agendamento(s).','success');
   }catch(e){notify('Não foi possível exportar: '+e.message,'error');}
 }
-for(const id of exportIds)byId(id).addEventListener(id==='exportBookingSearch'?'input':'change',updateExportSummary);
+for(const id of exportIds)byId(id).addEventListener(id==='exportBookingSearch'?'input':'change',()=>{if(id==='exportBookingFrom'||id==='exportBookingTo')void loadBookings();else updateExportSummary();});
 byId('resetBookingExport').addEventListener('click',()=>{resetExportFilters();updateExportSummary();});
 byId('exportBookingExcel').addEventListener('click',()=>exportBookings('xlsx'));
 byId('exportBookingPdf').addEventListener('click',()=>exportBookings('pdf'));

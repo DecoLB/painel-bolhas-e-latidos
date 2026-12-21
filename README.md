@@ -1,3 +1,9 @@
+# V3.1.1 — Histórico preservado (21/12/2026)
+
+- A purga automática de sete dias foi desativada para agendamentos, programações, atendimentos e fotos. As migrações 040/041 tornam a rotina antiga inofensiva e preservam recusas administrativas com data e autor sem consumir vaga.
+- Histórico operacional e financeiro permanece na base; filtros personalizados de produção e exportação da agenda aceitam datas anteriores. A janela de solicitação pública continua sob as regras do calendário configurável.
+- Registros já eliminados pela política anterior não são reconstruídos. As notas históricas de versões anteriores abaixo descrevem a política antiga, não a configuração atual.
+
 # V3.1.0 — Gestão de pacotes (21/12/2026)
 
 Contratos, ciclos, reserva na aprovação, baixa na entrada, estornos, consumo por cliente e serviço, cobrança prevista e conferência no SimplesVet, exportações e importação CSV. Consulte [guia de operação e premissas](docs/V3.1-GESTAO-PACOTES.md).
@@ -306,8 +312,8 @@ MVP web para controle operacional de banho e tosa: entrada, fila de espera, exec
 - Testes: RPC de prévia operacional do agendamento real de 28/11, check-in e recusa sob transação revertida, bloqueio de check-in futuro, recusa com Outro, prevenção de check-in duplo e exclusão de atendimento após retenção.
 - **Pendente:** confirmar a experiência no navegador e a impressão em A4 nos dispositivos reais; entrada e recusa do agendamento de 28/11 só poderão ser acionadas em 28/11 (horário de Brasília).
 
-## Retenção de 7 dias
-A função `supabase/functions/retencao-7-dias/index.ts` implementa remoção de fotos e dados antigos; **não entra em funcionamento automaticamente só pelo commit**. Para ativar, implante a função, configure `CRON_SECRET` via secrets do Supabase, e agende uma chamada autenticada no Supabase Cron (por exemplo 03:10 UTC = 00:10 em Brasília). O SQL `supabase/retencao-cron-exemplo.sql` contém o exemplo, com segredos no Vault. Após publicar, execute uma chamada de teste controlada, verifique logs e confirme eliminação na Storage + banco. Registros ainda aguardando ou em execução ficam preservados até a conclusão; são exceções documentadas da regra de limpeza.
+## Histórico permanente a partir da V3.1.1
+A função legada `retencao-7-dias` permanece publicada apenas por compatibilidade, sem escrever ou excluir registros/fotos. Não agendar tarefas de purga. Verificar trabalhos Cron desativados e `retention_cutoff()` nulo.
 
 ## Segurança
 - Apenas usuários em `app_admins` (administrador) ou em `app_operadores` (operacional) têm acesso, com políticas RLS diferentes.

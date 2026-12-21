@@ -1,4 +1,4 @@
-import {supabase,state,notify,esc,today,refresh} from './app.js?v=310';
+import {supabase,state,notify,esc,today,refresh,fetchAllRows} from './app.js?v=311';
 
 // V2.3: atividades e executores, sem preços nas telas operacionais.
 const $=id=>document.getElementById(id);
@@ -170,10 +170,10 @@ async function loadAdmin(){
  loadingAdmin=true;
  try{
    const [v,f,c,a]=await Promise.all([
-     supabase.from('etapa_valores').select('*').limit(3500),
-     supabase.from('producao_valores').select('atendimento_id,valor_base_centavos,valor_referencia_centavos,cobertura').limit(3500),
-     supabase.from('fichas_conferencia').select('*').limit(3500),
-     supabase.from('etapa_auditoria').select('*').order('registrado_em',{ascending:false}).limit(400)
+     fetchAllRows(()=>supabase.from('etapa_valores').select('*').order('etapa_id')),
+     fetchAllRows(()=>supabase.from('producao_valores').select('atendimento_id,valor_base_centavos,valor_referencia_centavos,cobertura').order('atendimento_id')),
+     fetchAllRows(()=>supabase.from('fichas_conferencia').select('*').order('atendimento_id')),
+     fetchAllRows(()=>supabase.from('etapa_auditoria').select('*').order('registrado_em',{ascending:false}).order('id'))
    ]);
    for(const result of [v,f,c,a])if(result.error)throw result.error;
    finVals=v.data||[];finSnapshots=f.data||[];conferences=c.data||[];audit=a.data||[];

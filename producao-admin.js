@@ -1,4 +1,4 @@
-import {supabase,state,notify,esc,today} from './app.js?v=310';
+import {supabase,state,notify,esc,today} from './app.js?v=311';
 
 // O módulo só consulta valores após autenticação e reconhecimento como Administrador.
 // RLS em public.producao_valores impede a leitura pelo perfil Operacional.
@@ -86,18 +86,17 @@ function period(){
   const start=$('prodStartDate').value,finish=$('prodEndDate').value;
   if(!validDate(start)||!validDate(finish)||start>finish||finish>today())
     throw new Error('Selecione um intervalo válido sem datas futuras.');
-  if(nextDay(start,6)<finish)throw new Error('O intervalo personalizado deve ter no máximo 7 dias.');
   return {start,end:finish};
 }
 async function fetchAllCompleted(start,end){
   const result=[];
   const beginning=start+'T00:00:00-03:00',endExclusive=nextDay(end)+'T00:00:00-03:00';
-  for(let page=0;page<20;page++){
+  for(let page=0;;page++){
     const from=page*250;
     const {data,error}=await supabase.from('atendimentos')
       .select('id,animal_nome,servico_id,profissional_id,especie,porte,pelagem,adicionais,pacote_pre_pago,criado_em,iniciado_em,concluido_em,status')
       .eq('status','concluido').gte('concluido_em',beginning).lt('concluido_em',endExclusive)
-      .order('concluido_em',{ascending:false}).range(from,from+249);
+      .order('concluido_em',{ascending:false}).order('id').range(from,from+249);
     if(error)throw error;
     result.push(...(data||[]));
     if((data||[]).length<250)return {data:result,truncated:false};

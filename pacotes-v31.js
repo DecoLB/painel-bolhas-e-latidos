@@ -1,5 +1,5 @@
-import {supabase,state,notify,today,esc} from './app.js?v=310';
-import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=310';
+import {supabase,state,notify,today,esc} from './app.js?v=311';
+import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=311';
 const panel=document.getElementById('admin-pacotes');
 const $=id=>document.getElementById(id);
 const admin=()=>state.role==='admin';

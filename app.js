@@ -1,4 +1,4 @@
-import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=310';
+import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=311';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 
 const config = window.BOLHAS_CONFIG || {};
@@ -150,16 +150,25 @@ function showLogin() {
   byId('appShell').hidden=true;
   byId('loginScreen').hidden=false;
 }
+// Paginação estável: o histórico já não é descartado após sete dias.
+export async function fetchAllRows(build) {
+  const rows=[];const size=500;
+  for(let from=0;;from+=size){
+    const r=await build().range(from,from+size-1);
+    if(r.error)return {data:null,error:r.error};
+    rows.push(...(r.data||[]));if((r.data||[]).length<size)return {data:rows,error:null};
+  }
+}
 async function refresh() {
   if(!supabase || byId('appShell').hidden) return;
   const results = await Promise.all([
     supabase.from('servicos').select('*').order('nome'),
     supabase.from('profissionais').select('*').order('nome'),
-    supabase.from('atendimentos').select('*').order('criado_em',{ascending:true}).limit(2000),
+    fetchAllRows(()=>supabase.from('atendimentos').select('*').order('criado_em',{ascending:true}).order('id')),
     supabase.from('catalogo_racas').select('especie,nome,ativo').eq('ativo',true).order('nome'),
     supabase.from('catalogo_adicionais').select('id,nome,ativo').order('nome'),
-    supabase.from('atendimento_etapas').select('*').order('ordem').limit(3500),
-    supabase.from('etapa_profissionais').select('*').limit(8500)
+    fetchAllRows(()=>supabase.from('atendimento_etapas').select('*').order('ordem').order('id')),
+    fetchAllRows(()=>supabase.from('etapa_profissionais').select('*').order('etapa_id').order('profissional_id').order('papel'))
   ]);
   const problem = results.find(r => r.error);
   if(problem) { setConnection('error'); notify('Falha na sincronização: '+problem.error.message,'error'); return; }
@@ -177,7 +186,7 @@ async function refresh() {
   window.dispatchEvent(new Event('bolhas:refreshed'));
 }
 async function loadImageUrls() {
-  const paths = [...new Set(state.attendances.map(r=>r.foto_path).filter(Boolean))];
+  const paths = [...new Set(state.attendances.filter(r=>r.status!=='concluido').map(r=>r.foto_path).filter(Boolean))];
   await Promise.all(paths.map(async path => {
     const cached=state.images.get(path);
     if(cached && cached.expires > Date.now()+30000) return;

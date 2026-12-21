@@ -1,4 +1,4 @@
-import {supabase,state,esc,today,notify} from './app.js?v=310';
+import {supabase,state,esc,today,notify} from './app.js?v=311';
 
 // Impressão somente a partir do perfil administrativo: os dados financeiros não são públicos.
 const el=id=>document.getElementById(id);

@@ -20,9 +20,9 @@
   <link rel="stylesheet" href="./tabelas-v24.css?v=240">
   <link rel="stylesheet" href="./impressao-v25.css?v=250">
   <link rel="stylesheet" href="./pacotes-v26.css?v=260">
-  <link rel="stylesheet" href="./financeiro-v27.css?v=310">
-  <link rel="stylesheet" href="./crm-v30.css?v=310">
-  <link rel="stylesheet" href="./pacotes-v31.css?v=310">
+  <link rel="stylesheet" href="./financeiro-v27.css?v=311">
+  <link rel="stylesheet" href="./crm-v30.css?v=311">
+  <link rel="stylesheet" href="./pacotes-v31.css?v=311">
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -48,7 +48,7 @@
       <p id="setupInfo" class="setup-info" hidden>O banco ainda não foi conectado. Configure o projeto Supabase em config.js para habilitar o acesso.</p>
       
     </form>
-    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 3.1.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 3.1.1</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
   </section>
   <div id="appShell" class="shell" hidden>
     <header class="topbar">
@@ -143,7 +143,7 @@
             </div>
             <span class="tag farol-tag status-neutral"><span class="farol-dot" aria-hidden="true"></span>Somente Administrador</span>
           </section>
-          <div class="prod-disclaimer"><strong>Pacote pré-pago:</strong> indica utilização de plano pago antecipadamente, apenas para consulta. Não altera preços ou valores associados. <strong>Critério comercial:</strong> o valor exibido por executor corresponde ao preço cheio do produto ou serviço efetivamente executado. No pacote Banho + Tosa, o produto contratado mantém seu preço integral, mesmo quando possui mais de um executor. Os valores por profissional são referências associadas e não devem ser somados para obter o total da operação. Estimativas parciais permanecem identificadas. Histórico sujeito à retenção operacional de até 7 dias.</div>
+          <div class="prod-disclaimer"><strong>Pacote pré-pago:</strong> indica utilização de plano pago antecipadamente, apenas para consulta. Não altera preços ou valores associados. <strong>Critério comercial:</strong> o valor exibido por executor corresponde ao preço cheio do produto ou serviço efetivamente executado. No pacote Banho + Tosa, o produto contratado mantém seu preço integral, mesmo quando possui mais de um executor. Os valores por profissional são referências associadas e não devem ser somados para obter o total da operação. Estimativas parciais permanecem identificadas. Histórico preservado sem exclusão automática por antiguidade.</div>
           <div class="prod-toolbar no-print">
             <label>Período
               <select id="prodPeriod">
@@ -374,7 +374,7 @@
               <div class="booking-export-filters">
                 <div class="field"><label for="exportBookingFrom">De</label><input type="date" id="exportBookingFrom"></div>
                 <div class="field"><label for="exportBookingTo">Até</label><input type="date" id="exportBookingTo"></div>
-                <div class="field"><label for="exportBookingStatus">Situação</label><select id="exportBookingStatus"><option value="todos">Todas as situações</option><option value="pendente">Pendentes</option><option value="aprovados">Todos os aprovados</option><option value="programado">Aprovados aguardando entrada</option><option value="entrada_realizada">Entrada realizada</option><option value="recusado">Recusados na entrada</option></select></div>
+                <div class="field"><label for="exportBookingStatus">Situação</label><select id="exportBookingStatus"><option value="todos">Todas as situações</option><option value="pendente">Pendentes</option><option value="aprovados">Todos os aprovados</option><option value="programado">Aprovados aguardando entrada</option><option value="entrada_realizada">Entrada realizada</option><option value="recusado">Recusados na entrada</option><option value="recusado_administracao">Recusados na aprovação</option></select></div>
                 <div class="field"><label for="exportBookingTransport">Transporte</label><select id="exportBookingTransport"><option value="todos">Todos os transportes</option><option value="sim">Somente transporte Bolhas</option><option value="nao">Por conta do tutor</option><option value="indefinido">Não informado</option></select></div>
                 <div class="field"><label for="exportBookingSearch">Buscar tutor, pet ou endereço</label><input type="search" id="exportBookingSearch" maxlength="120" placeholder="Nome, telefone, bairro, cidade..."></div>
                 <div class="field"><label for="exportBookingSort">Ordenar por</label><select id="exportBookingSort"><option value="data">Data / tutor A–Z</option><option value="rota">Data / cidade / bairro / rua</option></select></div>
@@ -395,6 +395,10 @@
               <div id="bookingApprovedList" class="booking-list"></div>
             </section>
           </div>
+          <section class="panel" style="margin-top:16px">
+            <div class="panel-heading"><h2>Solicitações recusadas <span class="count-pill" id="bookingRejectedCount">0</span></h2><p>Recusas administrativas preservadas no histórico, sem ocupar vagas. Consulte períodos anteriores na exportação.</p></div>
+            <div id="bookingRejectedList" class="booking-list"></div>
+          </section>
         </div>
       </section>
       <section id="page-entrada" class="page" hidden>
@@ -458,26 +462,26 @@
         <div class="page-heading no-print"><div><span class="eyebrow">PAINEL OPERACIONAL</span><h1>Visão do telão</h1><p>Exibição contínua das filas de atendimento.</p></div><button id="fullscreenBtn" type="button" class="btn btn-outline">Tela cheia</button></div>
         <div class="tv-header"><div class="brand"><img class="brand-logo" src="./assets/logo.webp" alt="Logo Bolhas & Latidos" onerror="this.hidden=true"><span class="brand-fallback">Bolhas <em>&</em> Latidos</span></div><div class="tv-now" id="tvClock"></div></div>
         <div class="tv-grid" id="tvGrid" data-density="single"><div class="tv-column farol-warning"><h2>Aguardando <span id="tvWaitingCount">0</span></h2><div id="tvWaiting" class="tv-list"></div></div><div class="tv-column farol-success"><h2>Em execução <span id="tvActiveCount">0</span></h2><div id="tvActive" class="tv-list"></div></div></div>
-        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 3.1.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 3.1.1</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
       </section>
     </main>
-    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 3.1.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
+    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 3.1.1</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
   </div>
   <section id="bookingPrintSheet" hidden aria-label="Ficha de programação para impressão"></section>
   <section id="dailyPrintSheet" hidden aria-label="Relatório diário tabular para impressão"></section>
   <section id="auditPrintSheet" hidden aria-label="Conferência de fichas tabular para impressão"></section>
   <section id="financePrintSheet" hidden aria-label="Mapa de fechamento diário financeiro para impressão"></section>
-  <script src="./config.js?v=310"></script>
-  <script type="module" src="./app.js?v=310"></script>
-  <script type="module" src="./etapas-v23.js?v=310"></script>
-  <script type="module" src="./producao-admin.js?v=310"></script>
-  <script type="module" src="./comercial-admin.js?v=310"></script>
-  <script type="module" src="./tabelas-v24.js?v=310"></script>
-  <script type="module" src="./agendamento-admin.js?v=310"></script>
-  <script type="module" src="./programacao-entrada.js?v=310"></script>
-  <script type="module" src="./impressao-v25.js?v=310"></script>
-  <script type="module" src="./financeiro-v27.js?v=310"></script>
-  <script type="module" src="./crm-integracao.js?v=310"></script>
-  <script type="module" src="./pacotes-v31.js?v=310"></script>
+  <script src="./config.js?v=311"></script>
+  <script type="module" src="./app.js?v=311"></script>
+  <script type="module" src="./etapas-v23.js?v=311"></script>
+  <script type="module" src="./producao-admin.js?v=311"></script>
+  <script type="module" src="./comercial-admin.js?v=311"></script>
+  <script type="module" src="./tabelas-v24.js?v=311"></script>
+  <script type="module" src="./agendamento-admin.js?v=311"></script>
+  <script type="module" src="./programacao-entrada.js?v=311"></script>
+  <script type="module" src="./impressao-v25.js?v=311"></script>
+  <script type="module" src="./financeiro-v27.js?v=311"></script>
+  <script type="module" src="./crm-integracao.js?v=311"></script>
+  <script type="module" src="./pacotes-v31.js?v=311"></script>
 </body>
 </html>
