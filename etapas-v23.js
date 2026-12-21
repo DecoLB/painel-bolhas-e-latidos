@@ -1,4 +1,4 @@
-import {supabase,state,notify,esc,today,refresh,fetchAllRows} from './app.js?v=321';
+import {supabase,state,notify,esc,today,refresh,fetchAllRows} from './app.js?v=322';
 
 // V2.3: atividades e executores, sem preços nas telas operacionais.
 const $=id=>document.getElementById(id);

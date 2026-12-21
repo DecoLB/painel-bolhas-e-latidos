@@ -1,3 +1,9 @@
+# V3.2.2 — Correção da navegação administrativa
+
+- Cartões de Visão gerencial, CRM e cadastros e Financeiro voltam a abrir seus respectivos módulos. O encaminhamento é feito diretamente pelos atributos reais das guias, preservando os carregamentos de cada módulo e a última guia acessada na área.
+- Teste de regressão: `node tests/v322-navegacao.mjs` (três áreas, onze módulos, retorno à última guia e restrição administrativa).
+- Sem alterações no banco ou nas regras de negócio.
+
 # V3.2.1 — Sincronização imediata do telão
 
 - Ao abrir ou voltar à aba Telão, os cartões de atividades por etapas são reconstruídos imediatamente após os cartões legados, usando o mesmo estado do prestador.

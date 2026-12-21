@@ -1,4 +1,4 @@
-import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=321';
+import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=322';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 
 const config = window.BOLHAS_CONFIG || {};
@@ -105,7 +105,7 @@ function switchPage(page) {
 const lastAdminTab={gestao:'gerencial',crm:'crm',financeiro:'producao'};
 function switchAdminTab(tab) {
   if(state.role !== 'admin') return;
-  const target=document.querySelector('[data-admin-tab="'+tab+'"]');
+  const target=[...document.querySelectorAll('[data-admin-tab]')].find(button=>button.dataset.adminTab===tab);
   if(!target)return;
   const group=target.dataset.group;
   lastAdminTab[group]=tab;
@@ -121,6 +121,21 @@ function switchAdminTab(tab) {
     button.classList.toggle('is-selected',selected);button.setAttribute('aria-pressed',String(selected));
   }
   window.dispatchEvent(new CustomEvent('bolhas:admin-tab',{detail:tab}));
+}
+// Os cartões de área encaminham ao módulo real, mantendo o carregamento próprio de cada guia.
+function bindAdminNavigation(){
+  const tabs=[...document.querySelectorAll('[data-admin-tab]')];
+  for(const button of tabs)button.addEventListener('click',()=>switchAdminTab(button.dataset.adminTab));
+  for(const groupButton of document.querySelectorAll('[data-admin-group]')){
+    groupButton.addEventListener('click',()=>{
+      if(state.role!=='admin')return;
+      const group=groupButton.dataset.adminGroup;
+      const target=tabs.find(button=>button.dataset.group===group&&button.dataset.adminTab===lastAdminTab[group])
+        ||tabs.find(button=>button.dataset.group===group);
+      // A chamada ao clique real também aciona os listeners de CRM, calendário, pacotes e financeiro.
+      if(target)target.click();
+    });
+  }
 }
 async function getUserRole() {
   const {data:{user},error} = await supabase.auth.getUser();
@@ -414,10 +429,7 @@ function bindEvents() {
   });
   byId('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();showLogin();notify('Sessão encerrada.','success');});
   document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>switchPage(button.dataset.page)));
-  document.querySelectorAll('[data-admin-tab]').forEach(button=>button.addEventListener('click',()=>switchAdminTab(button.dataset.adminTab)));
-  document.querySelectorAll('[data-admin-group]').forEach(button=>button.addEventListener('click',()=>{
-    const tab=lastAdminTab[button.dataset.adminGroup];document.querySelector('[data-admin-tab=+tab+]')?.click();
-  }));
+  bindAdminNavigation();
   byId('reportDate').addEventListener('change',renderReport);
   byId('printBtn').addEventListener('click',()=>document.dispatchEvent(new Event('bolhas:print-daily')));
   byId('serviceForm').addEventListener('submit',async e=>{
