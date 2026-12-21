@@ -41,7 +41,7 @@ Deno.serve(async (req:Request):Promise<Response>=>{
     // A disponibilidade sempre vem da regra central do banco, sem expor dados pessoais.
     const availability = async () => {
       const hoje=brazilToday();
-      const {data,error}=await db.rpc("crm_disponibilidade",{p_inicio:hoje,p_fim:plusDays(hoje,30)});
+      const {data,error}=await db.rpc("crm_disponibilidade_v323",{p_inicio:hoje,p_fim:plusDays(hoje,30)});
       if(error||!Array.isArray(data))throw Error("Agenda indisponível");
       return data;
     };

@@ -1,4 +1,4 @@
-import {supabase,state,notify,esc,today} from './app.js?v=322';
+import {supabase,state,notify,esc,today} from './app.js?v=323';
 
 const $=id=>document.getElementById(id);
 const admin=()=>state.role==='admin'&&!$('appShell').hidden;

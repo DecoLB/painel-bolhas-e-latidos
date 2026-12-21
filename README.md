@@ -1,3 +1,12 @@
+# V3.2.3 — Ficha integrada e disponibilidade pública
+
+- Áreas e módulos do administrador em ordem alfabética (Visão gerencial permanece como tela inicial).
+- Ficha única de tutor e pets: busca por nome/telefone/pet, cadastro atômico de tutor e primeiro pet, edição, inclusão, histórico e inativação/reativação de pets. Vínculos anteriores e dados históricos permanecem.
+- Gestão de agenda: seleção de dia ou intervalo, ações rápidas de liberar/bloquear sem alterar demais parâmetros, configuração em lote, navegação futura e regra semanal em opção avançada.
+- Marcação de data especial e mensagem pública; campanha de Natal existente preservada como metadado editável. Sem transporte é comunicado e impedido no formulário público, inclusive se a regra mudar enquanto aberto. Limite e corte de 24/12 preservados.
+- Migração 042 aditiva, com RPCs limitadas ao administrador, e Edge Function GET atualizada; POST e travas vigentes preservados.
+- Teste de regras: `node tests/v323-crm-agenda.mjs`. HML fictício sem acesso ao banco real.
+
 # V3.2.2 — Correção da navegação administrativa
 
 - Cartões de Visão gerencial, CRM e cadastros e Financeiro voltam a abrir seus respectivos módulos. O encaminhamento é feito diretamente pelos atributos reais das guias, preservando os carregamentos de cada módulo e a última guia acessada na área.

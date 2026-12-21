@@ -22,17 +22,27 @@ function showCalendarNotice(iso,message=unavailableMessage(iso)){
   const box=byId("calendarNotice");box.textContent=(iso?dateLabel(iso)+" — ":"")+message;box.hidden=false;
 }
 function hideCalendarNotice(){const box=byId("calendarNotice");box.hidden=true;box.textContent="";}
+function renderSpecialNotice(iso){const r=regraDia(iso),box=byId("specialDateNotice");box.hidden=!r?.data_especial;box.textContent=r?.data_especial?dateLabel(iso)+" · "+(r.mensagem_especial||"Data especial no Bolhas & Latidos!"):"";}
+function updateSeasonalTheme(){
+  const hasChristmas=dateIso()<='2026-12-24'&&[...agenda.values()].some(r=>r.data_especial&&/natal/i.test(r.mensagem_especial||"")&&r.data>=dateIso()&&r.data<='2026-12-24');
+  document.title=hasChristmas?'Edição de Natal | Bolhas & Latidos':'Agendamento | Bolhas & Latidos';
+  const pets=document.querySelector('.natal-pets'),tag=document.querySelector('.natal-edition'),title=document.querySelector('h1'),hint=byId('natalPlayMessage');
+  if(pets)pets.hidden=!hasChristmas;if(tag)tag.textContent=hasChristmas?'Edição de Natal':'Agendamento online';
+  if(title)title.textContent=hasChristmas?'Seu pet pronto para o Natal!':'Um cuidado especial para o seu pet!';
+  if(hint&&(!hasChristmas||!hint.dataset.christmas)){hint.textContent=hasChristmas?'Toque nos bichinhos e nos enfeites para descobrir uma surpresa de Natal!':'Escolha uma data no calendário e solicite seu atendimento.';hint.dataset.christmas=hasChristmas?'1':'';}
+}
 async function refreshAvailability(){
   if(!endpoint)return;
+  const previous=byId("desiredDate").value,oldTransport=regraDia(previous)?.transporte;
   try{
     const response=await fetch(endpoint+"?disponibilidade=1",{cache:"no-store"});
     const data=await response.json();
     if(!response.ok||!Array.isArray(data.agenda))throw Error("Disponibilidade indisponível");
     agenda=new Map(data.agenda.map(r=>[r.data,r]));
   }catch{agenda=new Map();}
-  const previous=byId("desiredDate").value;
-  renderCalendar();
-  if(previous&&previous!==byId("desiredDate").value){updateTransport();scheduleEstimate();}
+  renderCalendar();updateSeasonalTheme();
+  const current=byId("desiredDate").value;
+  if(previous!==current||oldTransport!==regraDia(current)?.transporte){updateTransport();scheduleEstimate();}
 }
 let racas=[],adicionais=[],tabelasRacas=[],nomesTabelas=[];
 let estimateToken=0,estimateTimer=null;
@@ -130,6 +140,7 @@ function updateTransport(){
   const transportSelect=byId("transporteBolhas");
   const especial=regraDia(byId("desiredDate").value)?.transporte===false;
   if(especial)transportSelect.value="nao";
+  else if(transportSelect.disabled)transportSelect.value="";
   transportSelect.disabled=especial;
   const aviso=byId("natalTransportNotice");
   if(aviso)aviso.hidden=!especial;
@@ -165,21 +176,22 @@ function renderCalendar(){
     const w=document.createElement("small");w.textContent=weekday(iso);
     const note=document.createElement("small");note.textContent=labelDia(r)+(r.corte?" · até "+r.corte.slice(0,5):"")+(r.transporte===false?" · Sem transporte":"");
     b.append(d,w,note);
+    if(r.data_especial){const special=document.createElement("small");special.className="calendar-special-tag";special.textContent="★ Data especial";b.append(special);}
     if(!available)b.classList.add("calendar-day-unavailable");
-    b.setAttribute("aria-label",pretty(iso)+" · "+note.textContent);
+    b.setAttribute("aria-label",pretty(iso)+" · "+note.textContent+(r.data_especial?" · Data especial":""));
     // Datas indisponíveis continuam clicáveis apenas para exibir o aviso; não são selecionáveis.
     b.addEventListener("click",()=>{
       if(!dataPermitida(iso,dateIso())){
         byId("desiredDate").value="";
         for(const c of calendar.querySelectorAll("button"))c.setAttribute("aria-pressed","false");
         byId("selectedDay").textContent=calendar.querySelector('[data-available="true"]')?"Nenhuma data selecionada.":"Não há mais datas disponíveis no momento.";
-        showCalendarNotice(iso);updateTransport();scheduleEstimate();return;
+        showCalendarNotice(iso);renderSpecialNotice(iso);updateTransport();scheduleEstimate();return;
       }
       hideCalendarNotice();clearError();
       byId("desiredDate").value=iso;
       for(const c of calendar.querySelectorAll("button"))c.setAttribute("aria-pressed",String(c===b));
       byId("selectedDay").textContent="Data desejada: "+pretty(iso)+(r.corte?" · solicitações até "+r.corte.slice(0,5):"");
-      updateTransport();scheduleEstimate();
+      renderSpecialNotice(iso);updateTransport();scheduleEstimate();
     });
     calendar.append(b);
   }
@@ -187,7 +199,8 @@ function renderCalendar(){
     byId("desiredDate").value="";
     byId("selectedDay").textContent="Nenhuma data selecionada.";
     if(previous)showCalendarNotice(previous);
-  }
+  }else{byId("selectedDay").textContent="Data desejada: "+pretty(previous)+(regraDia(previous)?.corte?" · solicitações até "+regraDia(previous).corte.slice(0,5):"");}
+  renderSpecialNotice(previous);
   if(!calendar.querySelector('[data-available="true"]'))byId("selectedDay").textContent="Não há mais datas disponíveis no momento.";
 }
 async function loadServices(){
@@ -197,7 +210,7 @@ async function loadServices(){
     const res=await fetch(endpoint,{method:"GET",cache:"no-store"});
     const data=await res.json();
     if(!res.ok || !Array.isArray(data.servicos)||!Array.isArray(data.racas)||!Array.isArray(data.adicionais))throw Error(data.erro||"Não foi possível consultar os serviços e raças.");
-    agenda=new Map((data.agenda||[]).map(r=>[r.data,r]));renderCalendar();
+    agenda=new Map((data.agenda||[]).map(r=>[r.data,r]));renderCalendar();updateSeasonalTheme();updateTransport();
     racas=data.racas;adicionais=data.adicionais;
     tabelasRacas=Array.isArray(data.tabelas_racas)?data.tabelas_racas:[];
     nomesTabelas=Array.isArray(data.nomes_tabelas)?data.nomes_tabelas:[];
@@ -314,14 +327,8 @@ scheduleEstimate();
 setInterval(refreshAvailability,30000);
 window.addEventListener("focus",refreshAvailability);
 
-// O tema de Natal não limita a agenda; após o período, a comunicação volta ao padrão.
-if(dateIso()>'2026-12-24'){
-  document.title='Agendamento | Bolhas & Latidos';
-  const tag=document.querySelector('.natal-edition');if(tag)tag.textContent='Agendamento online';
-  const title=document.querySelector('h1');if(title)title.textContent='Um cuidado especial para o seu pet!';
-  const hint=byId('natalPlayMessage');if(hint)hint.textContent='Escolha uma data no calendário e solicite seu atendimento.';
-  document.querySelector('.natal-pets')?.setAttribute('hidden','');
-}
+// As datas especiais configuradas orientam a comunicação pública, sem alterar a disponibilidade.
+updateSeasonalTheme();
 // Interações decorativas: não alteram os dados ou as regras do agendamento.
 const natalMensagens={
  dog:["Au au! Um cafuné especial para o seu melhor amigo!","Rabinho abanando! Que venha um Natal cheio de carinho!"],

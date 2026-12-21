@@ -1,6 +1,6 @@
-import {supabase,state,today,esc,notify,fetchAllRows,refresh} from './app.js?v=322';
-import {makeModel,aggregate,labels,plusDays} from './gestao-v32-core.js?v=322';
-import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=322';
+import {supabase,state,today,esc,notify,fetchAllRows,refresh} from './app.js?v=323';
+import {makeModel,aggregate,labels,plusDays} from './gestao-v32-core.js?v=323';
+import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=323';
 
 const $=id=>document.getElementById(id);
 const root=$('managerDashboard');

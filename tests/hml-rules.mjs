@@ -6,7 +6,7 @@ assert.equal(day('2026-12-24').restantes,19);
 assert.equal(day('2026-12-25').status,'fechado');
 assert.equal(day('2026-12-24','2026-12-24T10:59:59').disponivel,true);
 assert.equal(day('2026-12-24','2026-12-24T11:00:00').status,'encerrado');
-data.solicitacoes_agendamento.push(...Array.from({length:19},()=>({data_desejada:'2026-12-24'})));
+data.solicitacoes_agendamento.push(...Array.from({length:19},()=>({data_desejada:'2026-12-24',status:'pendente'})));
 assert.equal(day('2026-12-24').status,'lotado');
 data.solicitacoes_agendamento.pop();
 assert.equal(day('2026-12-24').restantes,1);

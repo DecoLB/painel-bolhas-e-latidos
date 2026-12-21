@@ -1,4 +1,4 @@
-import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=322';
+import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=323';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 
 const config = window.BOLHAS_CONFIG || {};

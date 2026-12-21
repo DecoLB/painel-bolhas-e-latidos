@@ -43,6 +43,7 @@ for(const group of ['crm','financeiro','gestao']){
  hub(group).click();
  for(const t of tabs.filter(e=>e.dataset.group===group)){t.click();check(t.dataset.adminTab,group);}
 }
+tab('financeiro').click();check('financeiro','financeiro');
 tab('pacotes').click();check('pacotes','crm');
 hub('financeiro').click();check('financeiro','financeiro');
 hub('crm').click();check('pacotes','crm');
