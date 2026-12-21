@@ -1,6 +1,6 @@
-import {supabase,state,notify,esc,today,refresh} from './app.js?v=320';
+import {supabase,state,notify,esc,today,refresh} from './app.js?v=321';
 
-import {choosePackage} from './pacotes-v31-core.js?v=320';
+import {choosePackage} from './pacotes-v31-core.js?v=321';
 const byId=id=>document.getElementById(id);
 const plusDays=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const pretty=iso=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));

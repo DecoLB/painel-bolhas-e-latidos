@@ -1,4 +1,4 @@
-import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=320';
+import {packageSelection,mountEntryPackage,choosePackage} from './pacotes-v31-core.js?v=321';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 
 const config = window.BOLHAS_CONFIG || {};
@@ -340,6 +340,9 @@ function renderTV() {
     )+'</div></article>';
   byId('tvWaiting').innerHTML='<div id="v23TvWaiting" class="v23-tv-list"></div>'+(waiting.map(r=>item(r,false)).join('') || '');
   byId('tvActive').innerHTML='<div id="v23TvActive" class="v23-tv-list"></div>'+(active.map(r=>item(r,true)).join('') || '');
+  // Recriar os cartões legados também recria os contêineres das etapas.
+  // Notificar imediatamente, inclusive ao trocar de guia, sem esperar nova sincronização.
+  window.dispatchEvent(new Event('bolhas:tv-rendered'));
 }
 async function runUpdate(table,id,ativo) {
   const {error}=await supabase.from(table).update({ativo:!ativo}).eq('id',id);

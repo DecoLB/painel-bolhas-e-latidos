@@ -1,4 +1,4 @@
-import {supabase,state,notify,esc,today,refresh,fetchAllRows} from './app.js?v=320';
+import {supabase,state,notify,esc,today,refresh,fetchAllRows} from './app.js?v=321';
 
 // V2.3: atividades e executores, sem preços nas telas operacionais.
 const $=id=>document.getElementById(id);
@@ -100,29 +100,31 @@ function tvGroup(stage,active){
    +'<small>'+esc(active?'Em execução desde '+hour(stage.iniciado_em):'Aguardando desde '+hour(a.criado_em))+'</small>'
    +'</div></article>';
 }
+// A fila do prestador e o telão usam o mesmo recorte de etapas e registros legados.
+function queueSnapshot(){
+ const waiting=state.etapas.filter(e=>e.status==='aguardando'),active=state.etapas.filter(e=>e.status==='em_execucao');
+ const etapaIds=new Set(state.etapas.map(x=>x.atendimento_id));
+ const legacyW=state.attendances.filter(x=>x.status==='aguardando'&&!etapaIds.has(x.id)).length;
+ const legacyA=state.attendances.filter(x=>x.status==='em_execucao'&&!etapaIds.has(x.id)).length;
+ return {waiting,active,legacyW,legacyA};
+}
 function renderQueues(){
  if(!canOperate())return;
- const waiting=state.etapas.filter(e=>e.status==='aguardando'),active=state.etapas.filter(e=>e.status==='em_execucao');
- const waitRoot=$('v23WaitingTasks'),runRoot=$('v23ActiveTasks'),
-  tw=$('v23TvWaiting'),ta=$('v23TvActive');
- if(!waitRoot||!runRoot||!tw||!ta)return;
- waitRoot.innerHTML=waiting.map(activityCard).join('');
- runRoot.innerHTML=active.map(activityCard).join('');
- tw.innerHTML=waiting.map(x=>tvGroup(x,false)).join('');
- ta.innerHTML=active.map(x=>tvGroup(x,true)).join('');
- const legacyIds=new Set(state.etapas.map(x=>x.atendimento_id));
- const legacyW=state.attendances.filter(x=>x.status==='aguardando'&&!legacyIds.has(x.id)).length;
- const legacyA=state.attendances.filter(x=>x.status==='em_execucao'&&!legacyIds.has(x.id)).length;
- if(!waiting.length&&!legacyW){
-   waitRoot.innerHTML='<div class="empty">Nenhuma atividade aguardando.</div>';
-   tw.innerHTML='<div class="empty">Nenhum animal aguardando.</div>';
- }
- if(!active.length&&!legacyA){
-   runRoot.innerHTML='<div class="empty">Nenhuma atividade em execução.</div>';
-   ta.innerHTML='<div class="empty">Nenhum atendimento em execução.</div>';
- }
+ const {waiting,active,legacyW,legacyA}=queueSnapshot();
+ const waitRoot=$('v23WaitingTasks'),runRoot=$('v23ActiveTasks');
+ if(!waitRoot||!runRoot)return;
+ waitRoot.innerHTML=waiting.map(activityCard).join('')||(!legacyW?'<div class="empty">Nenhuma atividade aguardando.</div>':'');
+ runRoot.innerHTML=active.map(activityCard).join('')||(!legacyA?'<div class="empty">Nenhuma atividade em execução.</div>':'');
  $('waitingCount').textContent=String(waiting.length+legacyW);
  $('activeCount').textContent=String(active.length+legacyA);
+}
+function renderTVStages(){
+ if(!canOperate())return;
+ const tw=$('v23TvWaiting'),ta=$('v23TvActive');
+ if(!tw||!ta)return;
+ const {waiting,active,legacyW,legacyA}=queueSnapshot();
+ tw.innerHTML=waiting.map(x=>tvGroup(x,false)).join('')||(!legacyW?'<div class="empty">Nenhum animal aguardando.</div>':'');
+ ta.innerHTML=active.map(x=>tvGroup(x,true)).join('')||(!legacyA?'<div class="empty">Nenhum atendimento em execução.</div>':'');
  $('tvWaitingCount').textContent=String(waiting.length+legacyW);
  $('tvActiveCount').textContent=String(active.length+legacyA);
  const max=Math.max(waiting.length+legacyW,active.length+legacyA);
@@ -375,7 +377,8 @@ $('v23AuditRefresh').addEventListener('click',loadAdmin);
 $('v23Print').addEventListener('click',()=>document.dispatchEvent(new Event('bolhas:print-fichas')));
 document.querySelectorAll('[data-admin-tab="conferencia"],[data-admin-tab="producao"]').forEach(button=>
  button.addEventListener('click',()=>{if(isAdmin())loadAdmin();}));
-window.addEventListener('bolhas:authenticated',()=>{renderEntryPlan();renderQueues();if(isAdmin())loadAdmin();});
+window.addEventListener('bolhas:tv-rendered',renderTVStages);
+window.addEventListener('bolhas:authenticated',()=>{renderEntryPlan();renderQueues();renderTVStages();if(isAdmin())loadAdmin();});
 window.addEventListener('bolhas:refreshed',()=>{
  renderEntryPlan();renderQueues();
  if(isAdmin()&&!loadingAdmin)loadAdmin();

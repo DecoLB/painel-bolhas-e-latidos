@@ -1,3 +1,10 @@
+# V3.2.1 — Sincronização imediata do telão
+
+- Ao abrir ou voltar à aba Telão, os cartões de atividades por etapas são reconstruídos imediatamente após os cartões legados, usando o mesmo estado do prestador.
+- Contadores de aguardando e execução e densidade do telão incluem atividades por etapas e atendimentos legados. O acesso ao telão não recria a seleção de executores no prestador.
+- Sem alterações no banco de dados, nos atendimentos, nos pacotes ou nas regras de agendamento.
+- Teste de regressão: `node tests/v321-telao.mjs`.
+
 # V3.2.0 — Administração centralizada e visão gerencial (21/12/2026)
 
 - Três áreas administrativas: Visão gerencial, CRM e cadastros, Financeiro. Preservados os 11 módulos, com navegação agrupada e responsiva.
