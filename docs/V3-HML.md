@@ -1,6 +1,8 @@
-# Bolhas & Latidos — V3.0 Fundação CRM (desenvolvimento)
+# Bolhas & Latidos — V3.0 Fundação CRM
+
+**Atualização 21/12/2026:** o responsável autorizou publicar a V3.0 no projeto existente, mantendo a URL atual como ambiente de validação. A branch de desenvolvimento continua isolada; a configuração de main conecta ao projeto original. A migração foi validada em transações revertidas no PostgreSQL de produção (capacidade, CRUD administrativo, auditoria, RLS e bloqueio de acesso sem perfil). Não se gravaram pedidos de teste. A homologação visual, concorrência simultânea real e aceite funcional permanecem pendentes. Não foi produzido backup físico por falta de ferramenta de exportação; a baseline e as definições anteriores de SQL estão registradas nas migrações do Git.
 Baseline: main ca8f70221251e1ed43f84b24f91962772fcd49bc (V2.7.0).
-Branch: desenvolvimento/v3-crm. **Não fazer merge/publicação antes da homologação.**
+Branch: desenvolvimento/v3-crm. A branch de desenvolvimento conserva o simulador local; não usar suas credenciais para produção.
 
 ## Homologação local (sem custo e sem banco remoto)
 O usuário decidiu não criar outro projeto Supabase. O arquivo config.js nesta branch está desligado para impedir que uma execução de HML escreva em produção. O workflow Pages só publica main. 

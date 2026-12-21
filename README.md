@@ -1,3 +1,11 @@
+# V3.0.0 — Fundação CRM (21/12/2026)
+
+Evolução da V2.7.0 com central de disponibilidade pública e novos cadastros CRM. Migração 038 no projeto Supabase existente, Edge Function `solicitar-agendamento` atualizada (mantém compatibilidade de leitura com clientes antigos). Novas guias: Clientes e pets, Cadastros CRM, Disponibilidade pública. Regras de Natal preservadas: 23/12 disponível; 24/12 até 11h, no máximo 20 pedidos. Depois de 24/12 a agenda permanece fechada até o administrador liberar novas datas ou configurar a semana. Nenhum estoque, envio WhatsApp, saldo de pacotes ou retenção permanente automática foi introduzido. O histórico operacional de sete dias permanece inalterado.
+
+A decisão de 21/12/2026 autorizou implantação no GitHub Pages e Supabase existentes; a homologação funcional final será na URL já utilizada. A demonstração `hml/` usa dados fictícios, isolados. Documentação e testes: `docs/V3-HML.md`. A migração e os testes de capacidade, cadastro, auditoria e RLS foram executados em transações revertidas antes da publicação, sem pedidos fictícios persistidos.
+
+---
+
 ## V2.7.0 — Controle e fechamento financeiro aprovado (27/11/2026)
 
 **Objetivo:** reproduzir o mapa diário do cliente e distinguir valores de referência, itens cobertos por pacote pré-pago, previsão de cobrança e recebimentos efetivamente registrados. **Não calcular comissões nem repasses.** O sistema operacional, a precificação vigente e as atribuições de profissionais permanecem preservados.

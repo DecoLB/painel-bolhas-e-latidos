@@ -1,4 +1,4 @@
--- V3.0 HML — migração aditiva; NÃO executar em produção antes do aceite.
+-- V3.0 — migração aditiva; implantação controlada após testes transacionais.
 -- A agenda começa fechada fora das datas já autorizadas em dezembro de 2026.
 begin;
 create table public.crm_agenda_semanal (
@@ -157,7 +157,7 @@ with dias as (
 ), regras as (
  select d.dia,case when e.data is null then coalesce(s.aberto,false) else e.aberto end as aberto,
  case when e.data is null then s.limite else e.limite end as limite,
- coalesce(e.antecedencia,s.antecedencia,1) as antecedencia,
+ coalesce(e.antecedencia,s.antecedencia,1::smallint) as antecedencia,
  case when e.data is null then s.corte else e.corte end as corte,
  coalesce(e.transporte,s.transporte,true) as transporte,
  coalesce(e.mensagem,s.mensagem,'') as mensagem,
@@ -178,7 +178,7 @@ select dia,aberto,situacao='disponivel',limite,ocupadas,
  case when situacao='disponivel' then '' when mensagem<>'' then mensagem
  when situacao='lotado' then 'Desculpe, neste dia não temos mais vagas disponíveis. Entre em contato conosco ou escolha outra data.'
  when situacao='encerrado' then 'Desculpe, o horário limite para solicitar agendamento nesta data foi encerrado.'
- else 'Desculpe, esta data não está disponível para agendamento. Entre em contato conosco ou escolha outra data.' end,origem from estados
+ else 'Desculpe, esta data não está disponível para agendamento. Entre em contato conosco ou escolha outra data.' end::text,origem from estados
  where (current_user='service_role' or exists(select 1 from public.app_admins where user_id=(select auth.uid())))
  order by dia;
 $$;
@@ -208,7 +208,7 @@ begin
  perform pg_advisory_xact_lock_shared(30000);
  perform pg_advisory_xact_lock(30001,(new.data_desejada-date '2000-01-01')::integer);
  select * into r from public.crm_disponibilidade(new.data_desejada,new.data_desejada);
- if not found or not r.disponivel then
+ if not found or (not r.disponivel and not (tg_op='UPDATE' and new.data_desejada=old.data_desejada)) then
   raise exception '%',coalesce(r.mensagem,'Data indisponível.') using errcode='23514',constraint='crm_agenda_indisponivel';
  end if;
  if new.transporte_bolhas and not r.transporte then

@@ -4,7 +4,7 @@ begin;
 set local role service_role;
 do $$
 declare d date:=(clock_timestamp() at time zone 'America/Sao_Paulo')::date+5;
-declare v uuid; r record;
+v uuid; r record;
 begin
  select id into v from public.servicos where ativo limit 1;
  if v is null then raise exception 'Cadastre um serviço fictício antes de executar o teste'; end if;

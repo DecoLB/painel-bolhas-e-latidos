@@ -288,7 +288,7 @@ byId("bookingForm").addEventListener("submit",async event=>{
     const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values())});
     const data=await res.json();
     if(!res.ok||!data.ok){
-      if(data.codigo==="agenda_indisponivel"){
+      if(data.codigo==="agenda_indisponivel"||data.codigo==="agenda_lotada"){
         await refreshAvailability();showCalendarNotice(iso,data.erro||unavailableMessage(iso));return;
       }
       throw Error(data.erro||"Não foi possível enviar a solicitação.");
