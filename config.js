@@ -1,5 +1,3 @@
-// Configuração pública do Supabase Bolhas e Latidos. Nunca adicionar chaves secretas aqui.
-window.BOLHAS_CONFIG = {
-  "SUPABASE_URL": "https://owvbaruywsmiiduqlrbj.supabase.co",
-  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_m7ncfWUz-2CboADR2p9kMg_0EZYgYtt"
-};
+// Configuração de homologação local (sem acesso a produção).
+// Para publicação, restaurar a configuração apropriada da branch main após aprovação.
+window.BOLHAS_CONFIG = {SUPABASE_URL:"",SUPABASE_PUBLISHABLE_KEY:""};

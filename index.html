@@ -20,7 +20,8 @@
   <link rel="stylesheet" href="./tabelas-v24.css?v=240">
   <link rel="stylesheet" href="./impressao-v25.css?v=250">
   <link rel="stylesheet" href="./pacotes-v26.css?v=260">
-  <link rel="stylesheet" href="./financeiro-v27.css?v=270">
+  <link rel="stylesheet" href="./financeiro-v27.css?v=300">
+  <link rel="stylesheet" href="./crm-v30.css?v=300">
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -46,7 +47,7 @@
       <p id="setupInfo" class="setup-info" hidden>O banco ainda não foi conectado. Configure o projeto Supabase em config.js para habilitar o acesso.</p>
       
     </form>
-    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 2.7.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+    <footer class="login-legal-footer legal-footer"><span class="version-label">Versão 3.0.0 · HML</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
   </section>
   <div id="appShell" class="shell" hidden>
     <header class="topbar">
@@ -77,6 +78,9 @@
           <button type="button" class="subnav-item" data-admin-tab="producao">Produção &amp; Valores</button>
           <button type="button" class="subnav-item" data-admin-tab="financeiro">Fechamento diário</button>
           <button type="button" class="subnav-item" data-admin-tab="conferencia">Conferência de fichas</button>
+          <button type="button" class="subnav-item" data-admin-tab="crm">Clientes e pets</button>
+          <button type="button" class="subnav-item" data-admin-tab="cadastros">Cadastros CRM</button>
+          <button type="button" class="subnav-item" data-admin-tab="agenda-config">Disponibilidade pública</button>
           <button type="button" class="subnav-item" data-admin-tab="servicos">Serviços e preços</button>
           <button type="button" class="subnav-item" data-admin-tab="profissionais">Profissionais</button>
           <button type="button" class="subnav-item" data-admin-tab="agendamentos">Calendário <span id="bookingTabCount" class="booking-tab-count" hidden>0</span></button>
@@ -251,6 +255,9 @@
             <div id="v23AuditHistory" class="v23-history"></div>
           </section>
         </div>
+        <div id="admin-crm" class="admin-panel" hidden></div>
+        <div id="admin-cadastros" class="admin-panel" hidden></div>
+        <div id="admin-agenda-config" class="admin-panel" hidden></div>
         <div id="admin-servicos" class="admin-panel" hidden>
           <section class="panel">
             <div class="panel-heading"><h2>Catálogo de serviços</h2><p>Somente os serviços ativos serão oferecidos no painel de entrada.</p></div>
@@ -348,7 +355,7 @@
         <div id="admin-agendamentos" class="admin-panel" hidden>
           <section class="panel">
             <div class="panel-heading appointment-heading">
-              <div><h2>Calendário de agendamentos</h2><p>Agendamentos de D+1 a D+30, sem domingos, exceto 20/12/2026. Em 24/12, atendimento até 11h e limite de 20 vagas, inclusive no próprio dia. Pedidos pendentes aguardam aprovação.</p></div>
+              <div><h2>Calendário de agendamentos</h2><p>Consulte e aprove os pedidos. A disponibilidade pública é controlada na guia Disponibilidade pública. Pedidos anteriores permanecem visíveis.</p></div>
               <div class="appointment-links">
                 <a class="btn btn-outline" target="_blank" rel="noopener" href="./agendamento.html">Abrir formulário público</a>
                 <button type="button" class="btn btn-primary" id="copyBookingLink">Copiar link para o tutor</button>
@@ -447,24 +454,25 @@
         <div class="page-heading no-print"><div><span class="eyebrow">PAINEL OPERACIONAL</span><h1>Visão do telão</h1><p>Exibição contínua das filas de atendimento.</p></div><button id="fullscreenBtn" type="button" class="btn btn-outline">Tela cheia</button></div>
         <div class="tv-header"><div class="brand"><img class="brand-logo" src="./assets/logo.webp" alt="Logo Bolhas & Latidos" onerror="this.hidden=true"><span class="brand-fallback">Bolhas <em>&</em> Latidos</span></div><div class="tv-now" id="tvClock"></div></div>
         <div class="tv-grid" id="tvGrid" data-density="single"><div class="tv-column farol-warning"><h2>Aguardando <span id="tvWaitingCount">0</span></h2><div id="tvWaiting" class="tv-list"></div></div><div class="tv-column farol-success"><h2>Em execução <span id="tvActiveCount">0</span></h2><div id="tvActive" class="tv-list"></div></div></div>
-        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 2.7.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
+        <footer class="tv-legal-footer legal-footer"><span class="version-label">Versão 3.0.0 · HML</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></footer>
       </section>
     </main>
-    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 2.7.0</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
+    <footer class="footer"><div class="footer-status"><strong>Bolhas & Latidos · Gestão operacional</strong><span id="lastUpdated">Aguardando sincronização</span></div><div class="legal-footer app-legal-footer"><span class="version-label">Versão 3.0.0 · HML</span><span class="legal-credit">Desenvolvido por SUMMIT ADVISORY TECNOLOGIA E INFORMÁTICA LTDA</span></div></footer>
   </div>
   <section id="bookingPrintSheet" hidden aria-label="Ficha de programação para impressão"></section>
   <section id="dailyPrintSheet" hidden aria-label="Relatório diário tabular para impressão"></section>
   <section id="auditPrintSheet" hidden aria-label="Conferência de fichas tabular para impressão"></section>
   <section id="financePrintSheet" hidden aria-label="Mapa de fechamento diário financeiro para impressão"></section>
   <script src="./config.js?v=20261125-2"></script>
-  <script type="module" src="./app.js?v=270"></script>
-  <script type="module" src="./etapas-v23.js?v=270"></script>
-  <script type="module" src="./producao-admin.js?v=270"></script>
-  <script type="module" src="./comercial-admin.js?v=270"></script>
-  <script type="module" src="./tabelas-v24.js?v=270"></script>
-  <script type="module" src="./agendamento-admin.js?v=270-reabertura23"></script>
-  <script type="module" src="./programacao-entrada.js?v=270"></script>
-  <script type="module" src="./impressao-v25.js?v=270"></script>
-  <script type="module" src="./financeiro-v27.js?v=270"></script>
+  <script type="module" src="./app.js?v=300"></script>
+  <script type="module" src="./etapas-v23.js?v=300"></script>
+  <script type="module" src="./producao-admin.js?v=300"></script>
+  <script type="module" src="./comercial-admin.js?v=300"></script>
+  <script type="module" src="./tabelas-v24.js?v=300"></script>
+  <script type="module" src="./agendamento-admin.js?v=300"></script>
+  <script type="module" src="./programacao-entrada.js?v=300"></script>
+  <script type="module" src="./impressao-v25.js?v=300"></script>
+  <script type="module" src="./financeiro-v27.js?v=300"></script>
+  <script type="module" src="./crm-integracao.js?v=300"></script>
 </body>
 </html>

@@ -25,10 +25,6 @@ const isSunday=(iso:string)=>/^\d{4}-\d{2}-\d{2}$/.test(iso) &&
 const brazilToday=()=>new Intl.DateTimeFormat("sv-SE",{
   year:"numeric",month:"2-digit",day:"2-digit",timeZone:"America/Sao_Paulo"
 }).format(new Date());
-const VESPERA = "2026-12-24";
-const MENSAGEM_LOTADO = "Desculpe, neste dia não temos mais vagas disponíveis para agendamento. Esperamos atendê-lo em outra data! Entre em contato conosco ou utilize o calendário para selecionar outro dia e solicitar seu agendamento.";
-const lotado = () => respond({erro:MENSAGEM_LOTADO,codigo:"agenda_lotada"},409);
-const cutoff = new Date("2026-12-24T11:00:00-03:00");
 const hex = (bytes:ArrayBuffer)=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
 
 Deno.serve(async (req:Request):Promise<Response>=>{
@@ -42,25 +38,28 @@ Deno.serve(async (req:Request):Promise<Response>=>{
   const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
 
   if(req.method==="GET"){
-    // A consulta pública divulga somente números agregados, nunca dados de tutores.
+    // A disponibilidade sempre vem da regra central do banco, sem expor dados pessoais.
     const availability = async () => {
-      const {count,error}=await db.from("solicitacoes_agendamento").select("id",{count:"exact",head:true}).eq("data_desejada",VESPERA);
-      if(error || count==null) return {data:VESPERA,limite:20,restantes:null,encerrado:Date.now()>=cutoff.getTime()};
-      return {data:VESPERA,limite:20,restantes:Math.max(0,20-count),encerrado:Date.now()>=cutoff.getTime()};
+      const hoje=brazilToday();
+      const {data,error}=await db.rpc("crm_disponibilidade",{p_inicio:hoje,p_fim:plusDays(hoje,30)});
+      if(error||!Array.isArray(data))throw Error("Agenda indisponível");
+      return data;
     };
-    if(new URL(req.url).searchParams.get("disponibilidade")==="1") return respond({vespera:await availability()});
-    const [services,breeds,extras,mappings,groups,vespera]=await Promise.all([
+    let agenda;
+    try{agenda=await availability();}catch{return respond({erro:"Não foi possível consultar a agenda."},503);}
+    if(new URL(req.url).searchParams.get("disponibilidade")==="1") return respond({agenda});
+    const [services,breeds,extras,mappings,groups]=await Promise.all([
       db.from("servicos").select("id,nome").eq("ativo",true).order("nome"),
-      db.from("catalogo_racas").select("especie,nome").order("nome"),
+      db.from("catalogo_racas").select("especie,nome").eq("ativo",true).order("nome"),
       db.from("catalogo_adicionais").select("id,nome").eq("ativo",true).order("nome"),
       db.from("racas_grupos_precificacao").select("raca,grupo_codigo").eq("especie","cachorro"),
-      db.from("grupos_precificacao").select("codigo,nome"), availability()
+      db.from("grupos_precificacao").select("codigo,nome")
     ]);
     if(services.error||breeds.error||extras.error||mappings.error||groups.error)
       return respond({erro:"Não foi possível carregar os dados do formulário."},503);
     // Somente associação raça/grupo; nenhum preço unitário é enviado ao navegador.
     return respond({servicos:services.data||[],racas:breeds.data||[],
-      adicionais:extras.data||[],tabelas_racas:mappings.data||[],nomes_tabelas:groups.data||[],vespera});
+      adicionais:extras.data||[],tabelas_racas:mappings.data||[],nomes_tabelas:groups.data||[],agenda});
   }
 
   let input:Record<string,unknown>;
@@ -94,7 +93,7 @@ Deno.serve(async (req:Request):Promise<Response>=>{
       return respond({erro:"Escolha espécie, raça, porte, serviço e transporte para a estimativa."},400);
     }
     const [{data:breed,error:breedError},{data:override,error:groupError}]=await Promise.all([
-      db.from("catalogo_racas").select("nome").eq("especie",especie).eq("nome",raca).maybeSingle(),
+      db.from("catalogo_racas").select("nome").eq("especie",especie).eq("nome",raca).eq("ativo",true).maybeSingle(),
       especie==="cachorro"?
         db.from("racas_grupos_precificacao").select("grupo_codigo").eq("especie","cachorro").eq("raca",raca).maybeSingle():
         Promise.resolve({data:null,error:null})
@@ -165,10 +164,6 @@ Deno.serve(async (req:Request):Promise<Response>=>{
   const rua=text(input.rua,180),numero=text(input.numero,20);
   const complemento=text(input.complemento,180);
   const bairro=text(input.bairro,120),cidade=text(input.cidade,120),uf=text(input.uf,2).toUpperCase();
-  const hoje=brazilToday(), minimo=plusDays(hoje,1), maximo=plusDays(hoje,30);
-  if(data_desejada===VESPERA && Date.now()>=cutoff.getTime())
-    return respond({erro:"Agenda de 24/12 encerrada às 11h (horário de Brasília)."},409);
-  const minDate=data_desejada===VESPERA?hoje:minimo;
   const shortNames = tutor_nome.length>=2 && tutor_nome.length<=120 && pet_nome.length>=2 && pet_nome.length<=120;
   const endOk=/^\d{8}$/.test(cep) && rua.length>0 && rua.length<=180 &&
     numero.length>0 && numero.length<=20 && complemento.length<=180 &&
@@ -179,17 +174,16 @@ Deno.serve(async (req:Request):Promise<Response>=>{
     !raca || (especie==="gato" && raca!=="Gato/Felino") ||
     typeof transporte_bolhas!=="boolean" ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(servico_id) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(data_desejada) || data_desejada<minDate || data_desejada>maximo || data_desejada<"2026-12-18" || data_desejada>VESPERA ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(data_desejada) || !Number.isFinite(Date.parse(data_desejada+"T12:00:00Z")) ||
     (transporte_bolhas===true && !endOk)){
-    return respond({erro:"Confira espécie, raça, transporte e data (de 18 a 24/12/2026, a partir de amanhã; em 24/12 até 11h). Para transporte do Bolhas, informe o endereço completo."},400);
+    return respond({erro:"Confira os dados do pet, a data e o transporte. Para transporte do Bolhas, informe o endereço completo."},400);
   }
 
-  if(data_desejada==="2026-12-20" && transporte_bolhas!==false){
-    return respond({erro:"No domingo 20/12 não haverá transporte da loja. O tutor deverá levar o pet até a loja."},400);
-  }
-  if(isSunday(data_desejada)&&data_desejada!=="2026-12-20"){
-    return respond({erro:"Edição de Natal: o único domingo disponível é 20/12/2026."},400);
-  }
+  const {data:agenda,error:agendaError}=await db.rpc("crm_disponibilidade",{p_inicio:data_desejada,p_fim:data_desejada});
+  if(agendaError)return respond({erro:"Não foi possível consultar a data."},503);
+  const regra=agenda?.[0];
+  if(!regra?.disponivel)return respond({erro:regra?.mensagem||"Data indisponível.",codigo:"agenda_indisponivel"},409);
+  if(transporte_bolhas&&!regra.transporte)return respond({erro:"O tutor deverá levar o pet à loja: não haverá transporte nesta data."},409);
 
   // Proteção contra envios repetidos por IP (sem armazenar o IP em texto puro).
   const ip=(req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
@@ -207,8 +201,12 @@ Deno.serve(async (req:Request):Promise<Response>=>{
     .eq("id",servico_id).eq("ativo",true).maybeSingle();
   if(lookupError || !servico) return respond({erro:"O serviço selecionado não está disponível."},400);
   const {data:validBreed,error:breedError}=await db.from("catalogo_racas")
-    .select("nome").eq("especie",especie).eq("nome",raca).maybeSingle();
+    .select("nome").eq("especie",especie).eq("nome",raca).eq("ativo",true).maybeSingle();
   if(breedError || !validBreed)return respond({erro:"A raça selecionada não está disponível."},400);
+  if(selected.length){
+    const {data:extras,error:extrasError}=await db.from("catalogo_adicionais").select("id").eq("ativo",true).in("id",selected);
+    if(extrasError||extras?.length!==selected.length)return respond({erro:"Adicionais indisponíveis."},400);
+  }
   const hotelIds=selected.length?await db.from("catalogo_adicionais")
     .select("id").eq("nome","Hotelzinho").in("id",selected):{data:[],error:null};
   if(hotelIds.error)return respond({erro:"Não foi possível validar os adicionais."},503);
@@ -231,8 +229,10 @@ Deno.serve(async (req:Request):Promise<Response>=>{
     status:"pendente"
   });
   if(error){
-    if(data_desejada===VESPERA && (error.message.includes("20 vagas") || error.code==="23505")) return lotado();
-    if(data_desejada===VESPERA && error.message.includes("encerrada")) return respond({erro:"Agenda de 24/12 encerrada às 11h (horário de Brasília)."},409);
+    if(error.code==="23514" || error.code==="23505"){
+      const {data:atual}=await db.rpc("crm_disponibilidade",{p_inicio:data_desejada,p_fim:data_desejada});
+      return respond({erro:atual?.[0]?.mensagem||"A disponibilidade mudou. Escolha outra data ou confira o transporte.",codigo:"agenda_indisponivel"},409);
+    }
     console.error("Erro ao criar solicitação:",error.code);
     return respond({erro:"Não foi possível registrar a solicitação. Tente novamente."},503);
   }

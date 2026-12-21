@@ -155,7 +155,7 @@ async function refresh() {
     supabase.from('servicos').select('*').order('nome'),
     supabase.from('profissionais').select('*').order('nome'),
     supabase.from('atendimentos').select('*').order('criado_em',{ascending:true}).limit(2000),
-    supabase.from('catalogo_racas').select('especie,nome').order('nome'),
+    supabase.from('catalogo_racas').select('especie,nome,ativo').eq('ativo',true).order('nome'),
     supabase.from('catalogo_adicionais').select('id,nome,ativo').order('nome'),
     supabase.from('atendimento_etapas').select('*').order('ordem').limit(3500),
     supabase.from('etapa_profissionais').select('*').limit(8500)

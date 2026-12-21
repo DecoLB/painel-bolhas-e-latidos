@@ -1,4 +1,4 @@
-import {supabase,state,notify,esc,today} from './app.js?v=270';
+import {supabase,state,notify,esc,today} from './app.js?v=300';
 import {makeXlsx,makePdf,downloadBookingFile} from './agendamento-export.js?v=1';
 
 let solicitacoes=[], programados=new Map(), selectedDate=null, loading=false, channel=null,lastBookingLoadOk=false;
@@ -7,9 +7,10 @@ const plusDays=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUT
 const pretty=iso=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 const longDate=iso=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
 const weekday=iso=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z')).replace('.','');
-const isSunday=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso) && new Date(iso+'T12:00:00Z').getUTCDay()===0;
-const DOMINGO_NATAL='2026-12-20',DIA_23='2026-12-23',VESPERA='2026-12-24',CORTE=Date.parse('2026-12-24T11:00:00-03:00');
-const isBlockedSunday=iso=>isSunday(iso)&&iso!==DOMINGO_NATAL;
+let agendaAdmin=new Map();
+const diaRegra=iso=>agendaAdmin.get(iso);
+const cutoffLabel=iso=>diaRegra(iso)?.corte?.slice(0,5)||'';
+const statusData=r=>({disponivel:'Aberto',fechado:'Fechado',fora_janela:'Fora da janela',encerrado:'Encerrado',lotado:'Lotado'})[r?.status]||'Sem configuração';
 const serviceName=id=>state.services.find(s=>s.id===id)?.nome||'Serviço cadastrado';
 const extrasNames=ids=>(ids||[]).map(id=>state.additionalCatalog.find(x=>x.id===id)?.nome||'Adicional indisponível').join(', ')||'Nenhum';
 const tutorCollator=new Intl.Collator("pt-BR",{sensitivity:"base"});
@@ -45,18 +46,21 @@ async function loadBookings(){
   try {
     initPrintDate();
     const {current,start,end}=ranges();
-    const [reqs,schedule]=await Promise.all([
+    const [reqs,schedule,agenda]=await Promise.all([
       supabase.from('solicitacoes_agendamento').select('*')
         .gte('data_desejada',current).lte('data_desejada',end)
         .order('data_desejada',{ascending:true}).order('tutor_nome',{ascending:true}).limit(1000),
       supabase.from('programacao').select('*')
-        .gte('data_programada',current).lte('data_programada',end).limit(1000)
+        .gte('data_programada',current).lte('data_programada',end).limit(1000),
+      supabase.rpc('crm_disponibilidade',{p_inicio:current,p_fim:end})
     ]);
     if(reqs.error)throw reqs.error;
     if(schedule.error)throw schedule.error;
+    if(agenda.error)throw agenda.error;
+    agendaAdmin=new Map((agenda.data||[]).map(r=>[r.data,r]));
     solicitacoes=reqs.data||[];
     programados=new Map((schedule.data||[]).map(r=>[r.solicitacao_id,r]));
-    if(selectedDate && (selectedDate<((current===VESPERA||current===DIA_23)?current:start)||selectedDate>end||isBlockedSunday(selectedDate)))selectedDate=null;
+    if(selectedDate && (selectedDate<current||selectedDate>end))selectedDate=null;
     initExportDates();
     lastBookingLoadOk=true;render();
   }catch(e){notify('Erro ao consultar agendamentos: '+e.message,'error');}
@@ -72,16 +76,14 @@ function render(){
   const tab=byId('bookingTabCount');tab.hidden=pending.length===0;tab.textContent=pending.length;
 
   let grid='';
-  for(let i=(current===VESPERA||current===DIA_23)?-1:0;i<30;i++){
+  for(let i=-1;i<30;i++){
     const iso=plusDays(start,i);
-    if(isBlockedSunday(iso))continue; // Mantém exatamente os 30 dias corridos, sem preencher com datas posteriores.
     const dayP=pending.filter(r=>r.data_desejada===iso).length;
     const dayA=approved.filter(r=>r.data_desejada===iso).length;
-    const special=iso===VESPERA;
-    const occupied=special?solicitacoes.filter(r=>r.data_desejada===iso).length:0;
+    const r=diaRegra(iso);
     const counts=(dayP?'<small aria-label="'+dayP+' aguardando aprovação">⏳ '+dayP+'</small>':'')
       +(dayA?'<small class="ok" aria-label="'+dayA+' aprovados">✓ '+dayA+'</small>':'')
-      +(special?'<small class="booking-vespera-status">'+occupied+'/20 · até 11h'+(Date.now()>=CORTE?' · Encerrado':occupied>=20?' · Lotado':'')+'</small>':'');
+      +'<small class="booking-vespera-status">'+esc(statusData(r))+(r?.limite!=null?' · '+r.ocupadas+'/'+r.limite:'')+(r?.corte?' · até '+esc(r.corte.slice(0,5)):'')+'</small>';
     grid+='<button type="button" class="appointment-day'+(selectedDate===iso?' selected':'')
       +'" data-booking-day="'+iso+'" aria-pressed="'+(selectedDate===iso)+'" aria-label="'+esc(pretty(iso))+'">'
       +'<div><span class="weekday">'+esc(weekday(iso))+'</span><br><strong>'
@@ -89,14 +91,10 @@ function render(){
       +'<div class="day-counts">'+counts+'</div></button>';
   }
   byId('bookingCalendar').innerHTML=grid;
-  const legacySundays=solicitacoes.filter(r=>isBlockedSunday(r.data_desejada));
   const exceptions=byId('bookingSundayExceptions');
-  exceptions.hidden=legacySundays.length===0;
-  exceptions.textContent=legacySundays.length
-    ? 'Atenção: '+legacySundays.length+' agendamento(s) preexistente(s) em domingo ('+
-      [...new Set(legacySundays.map(r=>pretty(r.data_desejada)))].join(', ')+
-      '). Não serão cancelados automaticamente. A equipe deve avaliar o reagendamento. Demais domingos estão bloqueados.'
-    : '';
+  const blocked=solicitacoes.filter(r=>diaRegra(r.data_desejada)?.aberto===false);
+  exceptions.hidden=!blocked.length;
+  exceptions.textContent=blocked.length?'Existem '+blocked.length+' pedidos em datas atualmente fechadas. Os pedidos anteriores permanecem no calendário para análise.':'';
   byId('bookingSelectedFilter').textContent=selectedDate
     ? 'Filtrado por '+pretty(selectedDate)+' · Tutores em ordem alfabética · Clique novamente no dia para ver todos'
     : 'Ordenação: data de agendamento crescente, depois tutor A–Z · Clique numa data para filtrar';
@@ -134,15 +132,15 @@ function card(r,pending){
   return '<article class="booking-card farol-card farol-'+badgeColor+'">'
     +'<div class="booking-card-head"><strong>'+esc(r.pet_nome)+'</strong>'+badge(stateLabel)+'</div>'
     +'<div class="booking-card-meta"><b>Tutor:</b> '+esc(r.tutor_nome)+'</div>'+contactHtml(r)
-    +'<div class="booking-card-meta"><b>Data do agendamento:</b> '+esc(pretty(r.data_desejada))+(r.data_desejada===VESPERA?' · atendimento até 11h':'')+'</div>'
+    +'<div class="booking-card-meta"><b>Data do agendamento:</b> '+esc(pretty(r.data_desejada))+(cutoffLabel(r.data_desejada)?' · solicitações até '+esc(cutoffLabel(r.data_desejada)):'')+'</div>'
     +'<div class="booking-card-meta"><b>Solicitado em:</b> '+esc(dataSolicitacao(r.criado_em))+' <small>(horário de Brasília)</small></div>'
     +'<div class="booking-card-meta"><b>Porte:</b> '+esc(sizeLabels[r.porte]||r.porte)+'</div>'
-    +(isBlockedSunday(r.data_desejada)?'<div class="booking-sunday-inline"><strong>Exceção:</strong> domingo não operacional. Revisar agendamento preexistente.</div>':'')
+    +(diaRegra(r.data_desejada)?.aberto===false?'<div class="booking-sunday-inline"><strong>Agenda fechada:</strong> pedido anterior preservado.</div>':'')
     +'<div class="booking-card-meta"><b>Espécie:</b> '+esc(speciesLabel(r))+' · <b>Raça:</b> '+esc(breedLabel(r))+'</div>'
     +'<div class="booking-card-meta"><b>Transporte:</b> '+esc(transportLabel(r))+'</div>'
     +'<div class="booking-card-meta"><b>Serviço:</b> '+esc(serviceName(r.servico_id))+' · <b>Pelagem:</b> '+esc(r.pelagem||'Não informada')+'</div>'
     +'<div class="booking-card-meta"><b>Adicionais:</b> '+esc(extrasNames(r.adicionais))+'</div>'
-    +'<div class="booking-card-meta"><b>Endereço:</b> '+esc(addressOf(r))+'</div>'+actions+'</article>';
+    +'<div class="booking-card-meta"><b>Endereço:</b> '+esc(addressOf(r))+'</div>'+actions+'<button type="button" class="btn btn-outline" data-crm-booking="'+esc(r.id)+'">'+(r.crm_pet_id?'Revisar vínculo CRM':'Vincular ao CRM')+'</button></article>';
 }
 async function decide(id,decision){
   if(!allowed()||loading)return;
@@ -307,12 +305,12 @@ async function exportBookings(kind){
   try{
     if(kind==='xlsx'){
       const headers=['Data do agendamento','Horário limite','Tutor','Pet','Telefone','WhatsApp','Situação','Transporte','CEP','Rua','Número','Complemento','Bairro','Cidade','UF','Porte','Espécie','Raça','Pelagem','Serviço','Adicionais','Solicitado em (Brasília)','Motivo da recusa'];
-      const rows=f.list.map(r=>[r.data_desejada,r.data_desejada===VESPERA?'11h':'Não definido',r.tutor_nome,r.pet_nome,telOf(r),waOf(r),bookingStateLabel(r),exportTransport(r),r.cep||'',r.rua||'',r.numero||'',r.complemento||'',r.bairro||'',r.cidade||'',r.uf||'',sizeLabels[r.porte]||r.porte,speciesLabel(r),breedLabel(r),r.pelagem||'',serviceName(r.servico_id),extrasNames(r.adicionais),dataSolicitacao(r.criado_em),reasonOf(r)]);
+      const rows=f.list.map(r=>[r.data_desejada,cutoffLabel(r.data_desejada)||'Não definido',r.tutor_nome,r.pet_nome,telOf(r),waOf(r),bookingStateLabel(r),exportTransport(r),r.cep||'',r.rua||'',r.numero||'',r.complemento||'',r.bairro||'',r.cidade||'',r.uf||'',sizeLabels[r.porte]||r.porte,speciesLabel(r),breedLabel(r),r.pelagem||'',serviceName(r.servico_id),extrasNames(r.adicionais),dataSolicitacao(r.criado_em),reasonOf(r)]);
       const blob=makeXlsx(headers,rows,[20,18,30,24,20,20,35,22,14,32,12,25,24,24,8,14,16,28,15,30,42,27,40]);
       downloadBookingFile(blob,'bolhas-agendamentos-'+day+'.xlsx');
     }else{
       const headers=['Data / limite','Tutor / pet','Contato / WhatsApp','Serviço / porte','Transporte','Endereço de coleta','Situação','Solicitado em'];
-      const rows=f.list.map(r=>[dateBr(r.data_desejada)+(r.data_desejada===VESPERA?'\nAté 11h':''),r.tutor_nome+'\nPet: '+r.pet_nome+'\n'+breedLabel(r),telOf(r)+'\nWhatsApp: '+waOf(r),serviceName(r.servico_id)+'\n'+(sizeLabels[r.porte]||r.porte)+'\n'+extrasNames(r.adicionais),exportTransport(r),r.transporte_bolhas===true?addressOf(r):r.transporte_bolhas===false?'Não solicitado':addressOf(r),bookingStateLabel(r)+(reasonOf(r)?'\n'+reasonOf(r):''),dataSolicitacao(r.criado_em)]);
+      const rows=f.list.map(r=>[dateBr(r.data_desejada)+(cutoffLabel(r.data_desejada)?'\nAté '+cutoffLabel(r.data_desejada):''),r.tutor_nome+'\nPet: '+r.pet_nome+'\n'+breedLabel(r),telOf(r)+'\nWhatsApp: '+waOf(r),serviceName(r.servico_id)+'\n'+(sizeLabels[r.porte]||r.porte)+'\n'+extrasNames(r.adicionais),exportTransport(r),r.transporte_bolhas===true?addressOf(r):r.transporte_bolhas===false?'Não solicitado':addressOf(r),bookingStateLabel(r)+(reasonOf(r)?'\n'+reasonOf(r):''),dataSolicitacao(r.criado_em)]);
       const label=id=>byId(id).selectedOptions[0]?.textContent||'';
       const summary=dateBr(f.from)+' a '+dateBr(f.to)+' | '+f.list.length+' registros | Transporte: '+f.list.filter(r=>r.transporte_bolhas===true).length+' | '+label('exportBookingStatus')+' | '+label('exportBookingTransport')+' | '+label('exportBookingSort')+(byId('exportBookingSearch').value?' | Busca: '+byId('exportBookingSearch').value:'')+' | Emitido em '+dataSolicitacao(new Date().toISOString());
       downloadBookingFile(makePdf(headers,rows,summary,[62,116,97,108,72,175,80,80]),'bolhas-agendamentos-'+day+'.pdf');
@@ -328,3 +326,6 @@ initExportDates();
 
 initPrintDate();
 setInterval(()=>{if(allowed() && isVisible())loadBookings();},45000);
+
+window.addEventListener('bolhas:agenda-configurada',()=>{if(allowed())void loadBookings();});
+document.addEventListener('click',e=>{const btn=e.target.closest('[data-crm-booking]');if(!btn||!allowed())return;const r=solicitacoes.find(a=>a.id===btn.dataset.crmBooking);if(r)window.dispatchEvent(new CustomEvent('bolhas:crm-vinculo',{detail:r}));});
