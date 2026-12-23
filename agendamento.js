@@ -23,14 +23,6 @@ function showCalendarNotice(iso,message=unavailableMessage(iso)){
 }
 function hideCalendarNotice(){const box=byId("calendarNotice");box.hidden=true;box.textContent="";}
 function renderSpecialNotice(iso){const r=regraDia(iso),box=byId("specialDateNotice");box.hidden=!r?.data_especial;box.textContent=r?.data_especial?dateLabel(iso)+" · "+(r.mensagem_especial||"Data especial no Bolhas & Latidos!"):"";}
-function updateSeasonalTheme(){
-  const hasChristmas=dateIso()<='2026-12-24'&&[...agenda.values()].some(r=>r.data_especial&&/natal/i.test(r.mensagem_especial||"")&&r.data>=dateIso()&&r.data<='2026-12-24');
-  document.title=hasChristmas?'Edição de Natal | Bolhas & Latidos':'Agendamento | Bolhas & Latidos';
-  const pets=document.querySelector('.natal-pets'),tag=document.querySelector('.natal-edition'),title=document.querySelector('h1'),hint=byId('natalPlayMessage');
-  if(pets)pets.hidden=!hasChristmas;if(tag)tag.textContent=hasChristmas?'Edição de Natal':'Agendamento online';
-  if(title)title.textContent=hasChristmas?'Seu pet pronto para o Natal!':'Um cuidado especial para o seu pet!';
-  if(hint&&(!hasChristmas||!hint.dataset.christmas)){hint.textContent=hasChristmas?'Toque nos bichinhos e nos enfeites para descobrir uma surpresa de Natal!':'Escolha uma data no calendário e solicite seu atendimento.';hint.dataset.christmas=hasChristmas?'1':'';}
-}
 async function refreshAvailability(){
   if(!endpoint)return;
   const previous=byId("desiredDate").value,oldTransport=regraDia(previous)?.transporte;
@@ -40,7 +32,7 @@ async function refreshAvailability(){
     if(!response.ok||!Array.isArray(data.agenda))throw Error("Disponibilidade indisponível");
     agenda=new Map(data.agenda.map(r=>[r.data,r]));
   }catch{agenda=new Map();}
-  renderCalendar();updateSeasonalTheme();
+  renderCalendar();
   const current=byId("desiredDate").value;
   if(previous!==current||oldTransport!==regraDia(current)?.transporte){updateTransport();scheduleEstimate();}
 }
@@ -142,7 +134,7 @@ function updateTransport(){
   if(especial)transportSelect.value="nao";
   else if(transportSelect.disabled)transportSelect.value="";
   transportSelect.disabled=especial;
-  const aviso=byId("natalTransportNotice");
+  const aviso=byId("transportUnavailableNotice");
   if(aviso)aviso.hidden=!especial;
   const mode=transportSelect.value;
   const show=mode==="sim";
@@ -210,7 +202,7 @@ async function loadServices(){
     const res=await fetch(endpoint,{method:"GET",cache:"no-store"});
     const data=await res.json();
     if(!res.ok || !Array.isArray(data.servicos)||!Array.isArray(data.racas)||!Array.isArray(data.adicionais))throw Error(data.erro||"Não foi possível consultar os serviços e raças.");
-    agenda=new Map((data.agenda||[]).map(r=>[r.data,r]));renderCalendar();updateSeasonalTheme();updateTransport();
+    agenda=new Map((data.agenda||[]).map(r=>[r.data,r]));renderCalendar();updateTransport();
     racas=data.racas;adicionais=data.adicionais;
     tabelasRacas=Array.isArray(data.tabelas_racas)?data.tabelas_racas:[];
     nomesTabelas=Array.isArray(data.nomes_tabelas)?data.nomes_tabelas:[];
@@ -327,28 +319,24 @@ scheduleEstimate();
 setInterval(refreshAvailability,30000);
 window.addEventListener("focus",refreshAvailability);
 
-// As datas especiais configuradas orientam a comunicação pública, sem alterar a disponibilidade.
-updateSeasonalTheme();
-// Interações decorativas: não alteram os dados ou as regras do agendamento.
-const natalMensagens={
- dog:["Au au! Um cafuné especial para o seu melhor amigo!","Rabinho abanando! Que venha um Natal cheio de carinho!"],
- cat:["Miau! Seu gatinho merece um Natal cheio de ronronados!","Um carinho recebido e muitas patinhas felizes!"],
- tree:["As luzes de Natal estão acesas para receber seu pet!","Que o Natal brilhe com muitas patinhas felizes!"],
- gift:["Surpresa: um Feliz Natal cheio de amor, saúde e patinhas!","O melhor presente é o carinho que damos aos nossos pets!"]
+// Interações decorativas, sem alterar regras ou dados do agendamento.
+const petMensagens={
+ dog:["Au au! Um cafuné especial para o seu melhor amigo!","Rabinho abanando de alegria!"],
+ cat:["Miau! Seu gatinho merece muito carinho!","Um carinho recebido e muitas patinhas felizes!"]
 };
-const natalClicks={};
-for(const pet of document.querySelectorAll(".natal-pet")){
+const petClicks={};
+for(const pet of document.querySelectorAll(".booking-pet")){
  pet.addEventListener("click",()=>{
-  const key=pet.dataset.natal, messages=natalMensagens[key];
+  const key=pet.dataset.pet,messages=petMensagens[key];
   if(!messages)return;
-  const n=natalClicks[key]||0;natalClicks[key]=n+1;
-  byId("natalPlayMessage").textContent=messages[n%messages.length];
-  pet.classList.remove("natal-active");void pet.offsetWidth;pet.classList.add("natal-active");
-  const layer=document.querySelector(".natal-sparkles");
+  const n=petClicks[key]||0;petClicks[key]=n+1;
+  byId("bookingPlayMessage").textContent=messages[n%messages.length];
+  pet.classList.remove("booking-active");void pet.offsetWidth;pet.classList.add("booking-active");
+  const layer=document.querySelector(".booking-sparkles");
   if(layer&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
    layer.replaceChildren();
-   for(let i=0;i<12;i++){const star=document.createElement("i");star.textContent=["✨","⭐","🐾","❄️"][i%4];star.style.setProperty("--x",(8+(i*23)%84)+"%");star.style.setProperty("--y",(20+(i*17)%65)+"%");layer.append(star);}
+   for(let i=0;i<12;i++){const star=document.createElement("i");star.textContent=["✨","🐾","💛"][i%3];star.style.setProperty("--x",(8+(i*23)%84)+"%");star.style.setProperty("--y",(20+(i*17)%65)+"%");layer.append(star);}
   }
  });
- pet.addEventListener("animationend",e=>{if(e.animationName==="natal-celebrate")pet.classList.remove("natal-active");});
+ pet.addEventListener("animationend",e=>{if(e.animationName==="booking-celebrate")pet.classList.remove("booking-active");});
 }

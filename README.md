@@ -1,3 +1,9 @@
+# V3.2.4 — Retorno à agenda regular (23/12/2026)
+
+- Agendamento público sem comunicação temática de Natal; identidade visual regular e interações lúdicas com os pets mantidas. Mensagens de datas especiais continuam configuráveis no CRM.
+- Configuração operacional de produção: calendário semanal aberto de segunda a sábado, domingos fechados, janela móvel D+1 a D+30. As exceções do administrador prevalecem; em 24/12 permanece o limite de 20 solicitações e o corte às 11h. Removida a campanha de Natal das datas atuais/futuras, sem alteração de solicitações.
+- Nenhuma mudança de esquema ou permissões; configuração registrada na auditoria existente.
+
 # V3.2.3 — Ficha integrada e disponibilidade pública
 
 - Áreas e módulos do administrador em ordem alfabética (Visão gerencial permanece como tela inicial).
